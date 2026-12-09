@@ -144,7 +144,9 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
               onChanged: () {
                 if (!dirty) setState(() => dirty = true);
               },
-              child: ListView(
+              child: Column(
+                children: [
+                  Expanded(child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   Section(
@@ -165,7 +167,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
-                      'Record the department you will contact outside TARepair. Saving does not notify maintenance personnel.',
+                      'Contact the selected department outside TARepair.',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -184,10 +186,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                           (t) => DropdownMenuItem(
                             value: t['id'] as String,
                             child: Text(
-                              t['name'].toString() +
-                                  ' · ' +
-                                  t['active_count'].toString() +
-                                  ' open',
+                              t['name'].toString(),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -277,12 +276,15 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                           ? 'Enter a meaningful reason'
                           : null,
                     ),
-                  const SizedBox(height: 14),
-                  FilledButton(
-                    onPressed: saving ? null : () => save(list),
-                    child: Text(saving ? 'Saving...' : 'Review and confirm'),
-                  ),
                 ],
+              )),
+              ActionFooter(children: [
+                FilledButton(
+                  onPressed: saving ? null : () => save(list),
+                  child: Text(saving ? 'Saving...' : r.status == 'Pending' ? 'Assign maintenance' : 'Save assignment'),
+                ),
+              ]),
+              ],
               ),
             );
           },

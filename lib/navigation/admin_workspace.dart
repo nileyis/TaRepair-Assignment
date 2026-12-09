@@ -77,10 +77,14 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
           else
             const SizedBox.shrink(),
           for (var index = 2; index < 4; index++)
-            if (selectedTab == index)
-              OperationsView(service: widget.service, mode: index)
-            else
-              const SizedBox.shrink(),
+            TickerMode(
+              enabled: selectedTab == index,
+              child: OperationsView(
+                service: widget.service,
+                mode: index,
+                active: selectedTab == index,
+              ),
+            ),
         ],
       ),
       bottomNavigationBar: DecoratedBox(
@@ -102,12 +106,12 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
               label: 'Reports',
             ),
             NavigationDestination(
-              icon: Icon(Icons.groups_outlined),
-              label: 'Teams',
+              icon: Icon(Icons.business_outlined),
+              label: 'Departments',
             ),
             NavigationDestination(
               icon: Icon(Icons.bar_chart_rounded),
-              label: 'Insights',
+              label: 'Analytics',
             ),
           ],
         ),

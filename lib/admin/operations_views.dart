@@ -11,10 +11,12 @@ class OperationsView extends StatefulWidget {
     super.key,
     required this.service,
     required this.mode,
+    this.active = true,
   });
 
   final AdminService service;
   final int mode;
+  final bool active;
 
   @override
   State<OperationsView> createState() => _OperationsViewState();
@@ -22,7 +24,8 @@ class OperationsView extends StatefulWidget {
 
 class _OperationsViewState extends State<OperationsView>
     with VisibleRefresh<OperationsView> {
-  late Future<List<Report>> reports;
+  Future<List<Report>>? reports;
+  bool stale = false;
   List<Data> departments = [];
   int period = 30;
 
@@ -32,7 +35,16 @@ class _OperationsViewState extends State<OperationsView>
   @override
   void initState() {
     super.initState();
-    reports = load();
+    if (widget.active) reports = load();
+  }
+
+  @override
+  bool get refreshEnabled => widget.active;
+
+  @override
+  void didUpdateWidget(covariant OperationsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) refreshVisibleData();
   }
 
   Future<List<Report>> load() async {
@@ -57,18 +69,25 @@ class _OperationsViewState extends State<OperationsView>
   Future<void> refreshVisibleData() async {
     if (!mounted) return;
     final next = load();
-    setState(() => reports = next);
+    if (reports == null) setState(() => reports = next);
     try {
-      await next;
-    } catch (_) {}
+      final result = await next;
+      if (mounted) setState(() {
+        reports = Future.value(result);
+        stale = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => stale = true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final title = switch (widget.mode) {
-      2 => 'Maintenance teams',
-      _ => 'Performance insights',
+      2 => 'Departments',
+      _ => 'Analytics',
     };
+    if (reports == null) return const SizedBox.shrink();
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
@@ -97,10 +116,13 @@ class _OperationsViewState extends State<OperationsView>
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16),
-                children: switch (widget.mode) {
-                  2 => teams(),
-                  _ => insights(rows),
-                },
+                children: [
+                  if (stale) StaleDataNotice(refreshVisibleData),
+                  ...switch (widget.mode) {
+                    2 => teams(),
+                    _ => insights(rows),
+                  },
+                ],
               ),
             );
           },
@@ -153,7 +175,7 @@ class _OperationsViewState extends State<OperationsView>
       0, (sum, team) => sum + ((team['active_count'] as num?)?.toInt() ?? 0),
     );
     return [
-      heading('Department directory', 'Assignment records only. Maintenance personnel do not use TARepair.'),
+      heading('Assignment directory', 'Recorded assignments, not staff availability.'),
       summary('Open assignments', '$active', '${departments.length} configured departments'),
       if (departments.isEmpty) const Text('No departments configured.'),
       for (final team in departments)
@@ -180,21 +202,12 @@ class _OperationsViewState extends State<OperationsView>
                     Text("${team['overdue_count'] ?? 0} overdue"),
                   ],
                 ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: active == 0 ? 0.0 : ((team['active_count'] as num?)?.toDouble() ?? 0) / active,
-                  minHeight: 7,
-                  borderRadius: BorderRadius.circular(8),
-                ),
+
               ],
             ),
           ),
         ),
-      const SizedBox(height: 8),
-      const Text(
-        'Counts reflect administrator-recorded assignments, not staff availability or live job activity.',
-        style: TextStyle(color: AppTheme.muted),
-      ),
+
     ];
   }
 
@@ -307,6 +320,11 @@ class _OperationsViewState extends State<OperationsView>
   List<Widget> insights(List<Report> rows) {
     final resolved = rows.where((r) => r.status == 'Resolved').length;
     final rate = rows.isEmpty ? 0 : (resolved * 100 / rows.length).round();
+    final completed = rows.where((r) => r.status == 'Resolved');
+    final durations = completed.map((r) => r.resolutionMinutes).whereType<int>().toList();
+    final dated = completed.where((r) => r.completedOnTime != null).toList();
+    final onTime = dated.where((r) => r.completedOnTime == true).length;
+    final average = durations.isEmpty ? '—' : formatDuration((durations.reduce((a, b) => a + b) / durations.length).round());
     return [
       heading('Service performance', 'Reports submitted within the selected period.'),
       Wrap(
@@ -325,6 +343,15 @@ class _OperationsViewState extends State<OperationsView>
       ),
       const SizedBox(height: 16),
       summary('Resolution rate', rows.isEmpty ? '—' : '$rate%', '$resolved of ${rows.length} reports resolved'),
+      Section('Completion performance', Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Average resolution: $average'),
+          const SizedBox(height: 8),
+          Text(dated.isEmpty ? 'On-time completion: —' : 'On-time completion: ${(onTime * 100 / dated.length).round()}% ($onTime of ${dated.length} dated completions)'),
+          const Text('Based on resolved reports submitted in this period.'),
+        ],
+      )),
       breakdown('Current status', countBy(rows, (r) => r.status)),
       const SizedBox(height: 12),
       breakdown('Report categories', countBy(rows, (r) => r.category)),

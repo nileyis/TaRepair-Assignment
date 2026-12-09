@@ -36,6 +36,7 @@ class _ReportsListState extends State<ReportsList>
       busy = false,
       more = true,
       failed = false;
+  bool stale = false;
   DateTime? from, to;
   List<Report> rows = [];
   List<Data> teams = [];
@@ -132,11 +133,13 @@ class _ReportsListState extends State<ReportsList>
         teams = result[2] as List<Data>;
         more = rows.length == (lastPage + 1) * AdminService.pageSize;
         busy = false;
+        stale = false;
       });
     } catch (_) {
       if (mounted && generation == token)
         setState(() {
           failed = rows.isEmpty;
+          stale = rows.isNotEmpty;
           busy = false;
         });
     }
@@ -223,7 +226,7 @@ class _ReportsListState extends State<ReportsList>
                 ], (v) => local(() => cat = v!)),
                 const SizedBox(height: 10),
                 selectField(
-                  'Team',
+                  'Department',
                   tm,
                   ['All', ...teams.map((t) => t['id'].toString())],
                   (v) => local(() => tm = v!),
@@ -434,6 +437,11 @@ class _ReportsListState extends State<ReportsList>
                 icon: const Icon(Icons.clear_all),
                 label: const Text('Clear advanced filters'),
               ),
+            if (stale) StaleDataNotice(() => reload(preserveRows: true)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Text('${rows.length} loaded${more ? " · more available" : ""} · status counts are campus totals'),
+            ),
             const SizedBox(height: 6),
             const Divider(height: 1, color: AppTheme.border),
             Expanded(

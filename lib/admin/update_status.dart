@@ -133,7 +133,8 @@ class _UpdateStatusState extends State<UpdateStatus> {
           onChanged: () {
             if (!dirty) setState(() => dirty = true);
           },
-          child: ListView(
+          child: Column(children: [
+            Expanded(child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Section(
@@ -260,12 +261,15 @@ class _UpdateStatusState extends State<UpdateStatus> {
                     ],
                   ),
                 ),
-              FilledButton(
-                onPressed: saving || picking ? null : save,
-                child: Text(saving ? 'Saving...' : 'Review and confirm'),
-              ),
             ],
-          ),
+          )),
+          ActionFooter(children: [
+            FilledButton(
+              onPressed: saving || picking ? null : save,
+              child: Text(saving ? 'Saving...' : resolve ? 'Resolve report' : 'Record progress'),
+            ),
+          ]),
+          ]),
         ),
       ),
     ),

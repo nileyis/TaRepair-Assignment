@@ -199,7 +199,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                   style: theme.labelLarge?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 4),
-                Text('Operations centre', style: theme.headlineSmall),
+                Text('Maintenance overview', style: theme.headlineSmall),
                 const SizedBox(height: 4),
                 Text(
                   'Welcome, ${widget.profile['full_name']}',
@@ -245,10 +245,10 @@ class _AdminDashboardState extends State<AdminDashboard>
                     ),
                   )
                 else
-                  for (final report in attention.take(6))
+                  for (final report in attention.take(3))
                     ReportCard(report, () => openReport(report)),
                 const SizedBox(height: 16),
-                Section('Recent activity', ActivityList(activity)),
+                Section('Recent activity', ActivityList(activity.take(3).toList())),
               ],
             ),
           );
@@ -308,7 +308,7 @@ class _AttentionSummary extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           const Text(
-            'Review deadlines and coordinate maintenance externally.',
+            'Review urgent issues and missed deadlines.',
             style: TextStyle(color: Color(0xFFDFE8FF), fontSize: 12),
           ),
         ],

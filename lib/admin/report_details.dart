@@ -101,7 +101,7 @@ class _ReportDetailsState extends State<ReportDetails>
           final a = s.data![1] as List<Data>;
           final d = r.data;
           final daysUntilDeadline = r.daysUntilDeadline;
-          return RefreshIndicator(
+          return Column(children: [Expanded(child: RefreshIndicator(
             onRefresh: refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -129,39 +129,11 @@ class _ReportDetailsState extends State<ReportDetails>
                     ],
                   ),
                 ),
-                Section(
-                  'Report progress',
-                  Column(
-                    children: [
-                      for (var i = 0; i < statuses.length; i++)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            i <= statuses.indexOf(r.status)
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                            color: i <= statuses.indexOf(r.status)
-                                ? const Color(0xFF1565C0)
-                                : Colors.grey,
-                          ),
-                          title: Text(statuses[i]),
-                          subtitle: i <= statuses.indexOf(r.status)
-                              ? Text(
-                                  displayDate(
-                                    d[[
-                                      'created_at',
-                                      'assigned_at',
-                                      'resolved_at',
-                                    ][i]],
-                                  ),
-                                )
-                              : null,
-                        ),
-                    ],
-                  ),
-                ),
-                Section(
-                  'Reporter',
+                ReportProgress(r.status),
+                Card(child: ExpansionTile(
+                  title: const Text('Reporter information'),
+                  childrenPadding: const EdgeInsets.all(16),
+                  children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -170,7 +142,8 @@ class _ReportDetailsState extends State<ReportDetails>
                       line('Faculty', d['faculty']),
                     ],
                   ),
-                ),
+                  ],
+                )),
                 Section(
                   'Issue information',
                   Column(
@@ -223,13 +196,7 @@ class _ReportDetailsState extends State<ReportDetails>
                         if (d['resolved_at'] != null)
                           line(
                             'Resolution duration',
-                            DateTime.parse(d['resolved_at'] as String)
-                                    .difference(
-                                      DateTime.parse(d['created_at'] as String),
-                                    )
-                                    .inHours
-                                    .toString() +
-                                ' hours',
+                            r.resolutionMinutes == null ? 'Not available' : formatDuration(r.resolutionMinutes!),
                           ),
                         if (d['completion_image_path'] != null)
                           EvidenceImage(
@@ -242,6 +209,10 @@ class _ReportDetailsState extends State<ReportDetails>
                     ),
                   ),
                 Section('Activity timeline', ActivityList(a)),
+              ],
+            ),
+          )),
+          ActionFooter(children: [
                 if (r.status == 'Pending')
                   FilledButton.icon(
                     onPressed: () => edit(r, true),
@@ -262,9 +233,8 @@ class _ReportDetailsState extends State<ReportDetails>
                 ],
                 if (r.status == 'Resolved')
                   const Center(child: Text('Resolved · Read-only history')),
-              ],
-            ),
-          );
+              ]),
+            ]);
         },
       ),
     ),
