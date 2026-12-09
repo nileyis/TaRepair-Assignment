@@ -1,11 +1,30 @@
-# Verification report
+# TARepair verification
 
-Live database verification on 2026-12-09:
-- Migration applied successfully; six application tables rebuilt, RLS enabled on all six, private media bucket retained, five teams seeded.
-- Existing auth users and administrator role retained; old report records remain in restricted backup only.
-- SQL rollback test passed using simulated authenticated JWT claims and the authenticated database role: student submission, automatic activity creation, denial of role escalation, denial of student assignment, denial of direct report status changes, cross-student report isolation, admin assignment, reassignment, progress update, resolution, single assignment constraint, activity and notification counts.
-- The first test script failed because its local variable was ambiguous; the corrected test passed. All its test data was rolled back and zero live reports remained before demo seeding.
-- Security advisor warnings: intentional deny-all legacy backup policies (informational), admin-gated SECURITY DEFINER RPCs, the pre-existing RLS event trigger helper, and disabled leaked-password protection. No full security certification is claimed.
-- Demo seed uses only an existing reserved-domain student account and the retained admin as actor. Demo rows are explicitly labeled; no real incident is implied. No synthetic images or new Auth users were created.
-- Flutter analysis, unit tests, dependency resolution, APK build, real Auth login, image upload and Android emulator checks remain unexecuted. The authoring environment does not have Flutter/Dart/Android SDK. Run the documented setup script and local checks.
-- Automatic refresh occurs after returning from admin actions; no external realtime refresh implemented. Activity list is capped at 500 rows. Dashboard highlights a limited selection of reports. Actual image storage and network failure recovery need device testing.
+## Flutter
+
+Checks ran on Flutter 3.50.2 and Dart 3.14.2 on 9 December 2026.
+
+- `main`: `flutter analyze` reported no issues and the shared theme test passed.
+- `feature/admin`: `flutter analyze` reported no issues and all seven tests passed.
+- The widget tests cover dashboard navigation, status filtering, debounced search, list refresh after a change, assignment confirmation, resolution confirmation, and refreshed read-only report details. They use an in-memory service and exercise the Flutter screens without making live writes.
+
+## Android APK
+
+- Gradle completed the signed debug APK for ARM64. The workspace disk filled after Dart compilation, so packaging resumed in temporary RAM using the compiled Flutter assets from commit `d92fe92`.
+- Android build tools verified the APK signature, Flutter assets, `arm64-v8a` engine, package `my.edu.tarepair`, launch activity and internet permission. Minimum Android API is 24 and target API is 36.
+- APK SHA-256 is `4e5015dc78df982f19e1c5db3100031e400e0e73fa6e5fb581dfb9056570cf52`.
+- Gradle reported Kotlin plugin deprecations from upstream Android plugins.
+
+## Live Supabase
+
+- The project contains the six rebuilt application tables and six labeled demo reports. The earlier table rows and schema manifest are restricted to the legacy backup schema. Five existing Auth accounts remain.
+- `supabase/tests/admin_workflow.sql` passed after the Realtime migration. It checked student submission, role escalation denial, direct status write denial, dashboard access denial, cross-student reading restrictions, assignment, stale version rejection, assignment editing, reassignment, progress, resolution, one assignment per report, audit history and owner notifications. Changes rolled back. A separate seed dry run verified that the six demo references remain unique.
+- A request with the app's publishable key returned HTTP 200 from Auth health. Requests to the report table and admin view without a user session were denied.
+- `public.reports` is in the `supabase_realtime` publication. Flutter refresh behavior was tested with a simulated event. Authenticated event delivery on an Android device remains unverified.
+- The private media bucket and its RLS policies are deployed. The current demo dataset has one synthetic report owner and no attached images. Real sign-in, camera and gallery picking, signed image rendering, and completion uploads still need an authenticated device session.
+
+## Remaining verification and cleanup
+
+- The Cloud machine has no Android emulator or hardware acceleration. Emulator and physical-device tests remain open.
+- The single unreferenced legacy image is still in the private bucket. Its storage metadata is recorded in the restricted schema manifest. The image bytes need a verified backup before the approved deletion.
+- Supabase Security Advisor reports the closed legacy backup tables, the administrator-checked RPCs, the project-level RLS event trigger helper, and disabled Auth leaked-password protection. The rollback tests confirmed the assignment RPC rejects students. [Database Advisor checks](https://supabase.com/docs/guides/database/database-linter). [Auth password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
