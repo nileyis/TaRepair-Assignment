@@ -6,7 +6,7 @@ class AppTheme {
   static const ink = Color(0xFF15213A);
   static const muted = Color(0xFF50617B);
   static const border = Color(0xFFDDE5F0);
-  static const canvas = Color(0xFFF3F6FC);
+  static const canvas = Color(0xFFF5F7FB);
 
   static ThemeData get light {
     final colors = ColorScheme.fromSeed(seedColor: blue).copyWith(
@@ -57,15 +57,21 @@ class AppTheme {
         color: Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: border),
         ),
       ),
       navigationBarTheme: const NavigationBarThemeData(
-        height: 64,
+        height: 72,
         backgroundColor: Colors.white,
         indicatorColor: Color(0xFFDFE9FF),
         surfaceTintColor: Colors.transparent,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

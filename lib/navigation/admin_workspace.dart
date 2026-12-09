@@ -62,7 +62,6 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
               profile: widget.profile,
               active: selectedTab == 0,
               onOpenReports: openReports,
-              onOpenTab: selectTab,
             ),
           ),
           if (reportsOpened)
@@ -77,7 +76,7 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
             )
           else
             const SizedBox.shrink(),
-          for (var index = 2; index < 5; index++)
+          for (var index = 2; index < 4; index++)
             if (selectedTab == index)
               OperationsView(service: widget.service, mode: index)
             else
@@ -101,10 +100,6 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment_rounded),
               label: 'Reports',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.checklist_rounded),
-              label: 'Tasks',
             ),
             NavigationDestination(
               icon: Icon(Icons.groups_outlined),

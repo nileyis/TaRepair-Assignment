@@ -170,7 +170,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final (tab, title) in [
-      ('Tasks', 'Task centre'),
       ('Teams', 'Maintenance teams'),
       ('Insights', 'Performance insights'),
     ]) {
@@ -235,7 +234,9 @@ void main() {
     );
     await tester.tap(assign);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use team'));
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Electrical · 0 active').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select target completion date'));
     await tester.pumpAndSettle();

@@ -177,7 +177,9 @@ class ReportCard extends StatelessWidget {
               if (report.team != null) ...[
                 const Divider(height: 18),
                 Text(
-                  '${report.team} · Due ${report.deadline}',
+                  report.status == 'In Progress'
+                      ? '${report.team} · Due ${report.deadline}'
+                      : report.team!,
                   style: metadataStyle,
                 ),
               ],

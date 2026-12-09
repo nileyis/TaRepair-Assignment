@@ -68,7 +68,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
         deadline == null ||
         team == null) {
       if (deadline == null || team == null)
-        feedback(context, 'Select a team and target date.');
+        feedback(context, 'Select a department and target date.');
       return;
     }
     final name = list.firstWhere((t) => t['id'] == team)['name'].toString();
@@ -76,7 +76,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
       context,
       'Confirm assignment',
       r.reference +
-          '\nTeam: ' +
+          '\nDepartment: ' +
           name +
           '\nPriority: ' +
           priority +
@@ -162,36 +162,22 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                       ],
                     ),
                   ),
-                  if (recommendation != null)
-                    Section(
-                      'Recommended team',
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              recommendation['name'].toString() +
-                                  ' — based on the report category',
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: saving
-                                ? null
-                                : () => setState(() {
-                                    team = recommendation['id'] as String;
-                                    dirty = true;
-                                  }),
-                            child: const Text('Use team'),
-                          ),
-                        ],
-                      ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Record the department you will contact outside TARepair. Saving does not notify maintenance personnel.',
                     ),
+                  ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     key: ValueKey(selected),
                     initialValue: selected,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Maintenance team',
+                    decoration: InputDecoration(
+                      labelText: 'Maintenance department',
+                      helperText: recommendation == null
+                          ? null
+                          : 'Suggested: ${recommendation['name']}',
                     ),
                     items: list
                         .map(
@@ -208,7 +194,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                         )
                         .toList(),
                     validator: (v) =>
-                        v == null ? 'Select a maintenance team' : null,
+                        v == null ? 'Select a maintenance department' : null,
                     onChanged: saving ? null : (v) => setState(() => team = v),
                   ),
                   const SizedBox(height: 14),
@@ -272,6 +258,8 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                     maxLength: 1000,
                     decoration: const InputDecoration(
                       labelText: 'Assignment remarks',
+                      alignLabelWithHint: true,
+                      hintText: 'Record coordination details or instructions',
                     ),
                   ),
                   if (r.teamId != null &&

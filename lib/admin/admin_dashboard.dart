@@ -14,14 +14,12 @@ class AdminDashboard extends StatefulWidget {
     required this.profile,
     required this.onOpenReports,
     this.active = true,
-    this.onOpenTab,
   });
 
   final AdminService service;
   final Data profile;
   final ValueChanged<String> onOpenReports;
   final bool active;
-  final ValueChanged<int>? onOpenTab;
 
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
@@ -52,8 +50,6 @@ class _AdminDashboardState extends State<AdminDashboard>
 
   Future<List<dynamic>> load() => Future.wait([
     service.statistics(),
-    service.teams(),
-    service.reports(const ReportFilter()),
     service.activity(),
     service.reports(
       const ReportFilter(status: 'In Progress', sort: 'Deadline'),
@@ -148,12 +144,10 @@ class _AdminDashboardState extends State<AdminDashboard>
             return ErrorState(refresh);
 
           final stats = snapshot.data![0] as Data;
-          final teams = snapshot.data![1] as List<Data>;
-          final recent = snapshot.data![2] as List<Report>;
-          final activity = snapshot.data![3] as List<Data>;
-          final active = snapshot.data![4] as List<Report>;
-          final pending = snapshot.data![5] as List<Report>;
-          final urgent = snapshot.data![6] as List<Report>;
+          final activity = snapshot.data![1] as List<Data>;
+          final active = snapshot.data![2] as List<Report>;
+          final pending = snapshot.data![3] as List<Report>;
+          final urgent = snapshot.data![4] as List<Report>;
           final attention = <String, Report>{
             for (final report in [
               ...urgent,
@@ -212,25 +206,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                   style: theme.bodyMedium?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 16),
-                if (widget.onOpenTab != null)
-                  Row(
-                    children: [
-                      for (final (index, label, icon) in [
-                        (2, 'Tasks', Icons.checklist_rounded),
-                        (3, 'Teams', Icons.groups_outlined),
-                        (4, 'Insights', Icons.bar_chart_rounded),
-                      ])
-                        Expanded(
-                          child: TextButton(
-                            onPressed: () => widget.onOpenTab!(index),
-                            child: Column(
-                              children: [Icon(icon), Text(label)],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                _ResolutionSummary(stats),
+                _AttentionSummary(stats),
                 const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -259,17 +235,8 @@ class _AdminDashboardState extends State<AdminDashboard>
                   },
                 ),
                 const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('Needs attention', style: theme.titleLarge),
-                    ),
-                    TextButton(
-                      onPressed: () => widget.onOpenReports('All'),
-                      child: const Text('View all reports'),
-                    ),
-                  ],
-                ),
+                Text('Needs attention', style: theme.titleLarge),
+                const SizedBox(height: 10),
                 if (attention.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
@@ -281,37 +248,6 @@ class _AdminDashboardState extends State<AdminDashboard>
                   for (final report in attention.take(6))
                     ReportCard(report, () => openReport(report)),
                 const SizedBox(height: 16),
-                Section(
-                  'Maintenance team workload',
-                  Column(
-                    children: [
-                      if (teams.isEmpty) const Text('No active teams.'),
-                      for (final team in teams)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.groups_outlined),
-                          title: Text(team['name'].toString()),
-                          subtitle: Text(
-                            '${team['overdue_count'] ?? 0} overdue',
-                          ),
-                          trailing: Text('${team['active_count']} active'),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Section(
-                  'Recent reports',
-                  Column(
-                    children: [
-                      if (recent.isEmpty)
-                        const Text('No reports have been submitted.'),
-                      for (final report in recent.take(5))
-                        ReportCard(report, () => openReport(report)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
                 Section('Recent activity', ActivityList(activity)),
               ],
             ),
@@ -322,123 +258,79 @@ class _AdminDashboardState extends State<AdminDashboard>
   );
 }
 
-class _ResolutionSummary extends StatelessWidget {
-  const _ResolutionSummary(this.stats);
+class _AttentionSummary extends StatelessWidget {
+  const _AttentionSummary(this.stats);
 
   final Data stats;
 
   @override
   Widget build(BuildContext context) {
-    final total = (stats['total'] as num).toInt();
-    final resolved = (stats['resolved'] as num).toInt();
-    final pending = (stats['pending'] as num).toInt();
-    final active = (stats['in_progress'] as num).toInt();
-    final average = stats['average_hours'] as num?;
-    final ratio = total == 0 ? 0 : resolved * 100 / total;
-    final typography = Theme.of(context).textTheme;
-    const muted = Color(0xFFB8CAEE);
-    return DecoratedBox(
+    final overdue = (stats['overdue'] as num).toInt();
+    final urgent = (stats['urgent'] as num).toInt();
+    return Container(
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppTheme.navy, Color(0xFF244AA0)],
+          colors: [AppTheme.navy, Color(0xFF2456CC)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Resolution rate',
-              style: typography.labelLarge?.copyWith(color: muted),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'CAMPUS MAINTENANCE',
+            style: TextStyle(
+              color: Color(0xFFCAD9FF),
+              fontSize: 11,
+              letterSpacing: 1.5,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${ratio.toStringAsFixed(0)}%',
-              style: typography.headlineLarge?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Priority watch',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 25,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 2),
-            Text(
-              '$resolved of $total reports resolved',
-              style: typography.bodyMedium?.copyWith(color: Colors.white),
-            ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: SizedBox(
-                height: 8,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (total == 0)
-                      const Expanded(
-                        child: ColoredBox(color: Color(0xFF4664A3)),
-                      ),
-                    if (pending > 0)
-                      Expanded(
-                        flex: pending,
-                        child: const ColoredBox(color: Color(0xFFFFC475)),
-                      ),
-                    if (active > 0)
-                      Expanded(
-                        flex: active,
-                        child: const ColoredBox(color: Color(0xFF83AEFF)),
-                      ),
-                    if (resolved > 0)
-                      Expanded(
-                        flex: resolved,
-                        child: const ColoredBox(color: Color(0xFF6CE0B9)),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 14,
-              runSpacing: 5,
-              children: [
-                _legend('Pending', const Color(0xFFFFC475)),
-                _legend('In progress', const Color(0xFF83AEFF)),
-                _legend('Resolved', const Color(0xFF6CE0B9)),
-              ],
-            ),
-            const Divider(height: 24, color: Color(0xFF5270A8)),
-            Wrap(
-              spacing: 16,
-              runSpacing: 7,
-              children: [
-                Text(
-                  '${stats['overdue']} overdue',
-                  style: const TextStyle(color: Color(0xFFFFC475)),
-                ),
-                Text(
-                  '${stats['urgent']} urgent',
-                  style: const TextStyle(color: Colors.white),
-                ),
-                if (average != null)
-                  Text(
-                    '${average.toStringAsFixed(1)}h avg. to resolve',
-                    style: const TextStyle(color: muted),
-                  ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(child: _count(overdue, 'Overdue', Icons.event_busy_outlined)),
+              const SizedBox(width: 12),
+              Expanded(child: _count(urgent, 'Urgent', Icons.priority_high_rounded)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Review deadlines and coordinate maintenance externally.',
+            style: TextStyle(color: Color(0xFFDFE8FF), fontSize: 12),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _legend(String label, Color color) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(Icons.circle, size: 8, color: color),
-      const SizedBox(width: 5),
-      Text(label, style: const TextStyle(fontSize: 12, color: Colors.white)),
-    ],
+  Widget _count(int count, String label, IconData icon) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFFDFE8FF), size: 20),
+        const SizedBox(height: 6),
+        Text('$count', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
+        Text(label, style: const TextStyle(color: Colors.white)),
+      ],
+    ),
   );
 }
 

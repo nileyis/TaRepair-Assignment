@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/report.dart';
@@ -6,7 +5,6 @@ import '../navigation/visible_refresh.dart';
 import '../services/admin_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_widgets.dart';
-import 'report_details.dart';
 
 class OperationsView extends StatefulWidget {
   const OperationsView({
@@ -26,8 +24,6 @@ class _OperationsViewState extends State<OperationsView>
     with VisibleRefresh<OperationsView> {
   late Future<List<Report>> reports;
   List<Data> departments = [];
-  String taskFilter = 'All';
-  String? teamFilter;
   int period = 30;
 
   @override
@@ -40,15 +36,15 @@ class _OperationsViewState extends State<OperationsView>
   }
 
   Future<List<Report>> load() async {
-    if (widget.mode == 3) departments = await widget.service.teams();
+    if (widget.mode == 2) {
+      departments = await widget.service.teams();
+      return [];
+    }
     final rows = <Report>[];
     final ids = <String>{};
     final filter = ReportFilter(
-      status: widget.mode == 2 ? 'In Progress' : 'All',
-      sort: widget.mode == 2 ? 'Deadline' : 'Newest',
-      from: widget.mode == 4
-          ? campusNow().subtract(Duration(days: period - 1))
-          : null,
+      from: campusNow().subtract(Duration(days: period - 1)),
+      to: campusNow(),
     );
     for (var page = 0; ; page++) {
       final batch = await widget.service.reports(filter, page: page);
@@ -67,24 +63,10 @@ class _OperationsViewState extends State<OperationsView>
     } catch (_) {}
   }
 
-  Future<void> openReport(Report report) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => ReportDetails(
-          service: widget.service,
-          reportId: report.id,
-        ),
-      ),
-    );
-    if (mounted) await refreshVisibleData();
-  }
-
   @override
   Widget build(BuildContext context) {
     final title = switch (widget.mode) {
-      2 => 'Task centre',
-      3 => 'Maintenance teams',
+      2 => 'Maintenance teams',
       _ => 'Performance insights',
     };
     return Scaffold(
@@ -116,8 +98,7 @@ class _OperationsViewState extends State<OperationsView>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16),
                 children: switch (widget.mode) {
-                  2 => tasks(rows),
-                  3 => teams(rows),
+                  2 => teams(),
                   _ => insights(rows),
                 },
               ),
@@ -167,77 +148,53 @@ class _OperationsViewState extends State<OperationsView>
     ),
   );
 
-  List<Widget> tasks(List<Report> rows) {
-    final overdue = rows.where((r) => r.overdue).length;
-    final due = rows.where((r) => r.dueSoon).length;
-    final filtered = rows.where(
-      (r) => switch (taskFilter) {
-        'Overdue' => r.overdue,
-        'Due soon' => r.dueSoon,
-        'Urgent' => r.priority == 'Urgent',
-        _ => true,
-      },
+  List<Widget> teams() {
+    final active = departments.fold<int>(
+      0, (sum, team) => sum + ((team['active_count'] as num?)?.toInt() ?? 0),
     );
     return [
-      heading('Work orders', 'Track assigned jobs and upcoming deadlines.'),
-      summary('Active assignments', '${rows.length}', '$overdue overdue · $due due soon'),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final label in ['All', 'Overdue', 'Due soon', 'Urgent'])
-            ChoiceChip(
-              label: Text(label),
-              selected: taskFilter == label,
-              onSelected: (_) => setState(() => taskFilter = label),
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      if (filtered.isEmpty) const Text('No tasks match this filter.'),
-      for (final report in filtered)
-        ReportCard(report, () => openReport(report)),
-    ];
-  }
-
-  List<Widget> teams(List<Report> rows) {
-    final names = <String>{
-      for (final team in departments) team['name'].toString(),
-      for (final report in rows)
-        if (report.team != null) report.team!,
-    };
-    final active = rows.where((r) => r.status == 'In Progress');
-    return [
-      heading('Team workload', 'Review department workload and assigned jobs.'),
-      summary('Assigned active jobs', '${active.length}', '${names.length} departments'),
-      for (final name in names)
+      heading('Department directory', 'Assignment records only. Maintenance personnel do not use TARepair.'),
+      summary('Open assignments', '$active', '${departments.length} configured departments'),
+      if (departments.isEmpty) const Text('No departments configured.'),
+      for (final team in departments)
         Card(
-          child: ExpansionTile(
-            key: PageStorageKey(name),
-            initiallyExpanded: teamFilter == name,
-            onExpansionChanged: (open) {
-              teamFilter = open ? name : null;
-            },
-            leading: const Icon(Icons.groups_outlined),
-            title: Text(name),
-            subtitle: Text(
-              '${active.where((r) => r.team == name).length} active · '
-              '${rows.where((r) => r.team == name && r.status == 'Resolved').length} resolved',
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    if (!active.any((r) => r.team == name))
-                      const Text('No active assignments.'),
-                    for (final report in active.where((r) => r.team == name))
-                      ReportCard(report, () => openReport(report)),
+                    const Icon(Icons.business_outlined, color: AppTheme.blue),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(team['name'].toString(), style: Theme.of(context).textTheme.titleMedium),
+                    ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(child: Text("${team['active_count'] ?? 0} open")),
+                    Text("${team['overdue_count'] ?? 0} overdue"),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: active == 0 ? 0.0 : ((team['active_count'] as num?)?.toDouble() ?? 0) / active,
+                  minHeight: 7,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ],
+            ),
           ),
         ),
+      const SizedBox(height: 8),
+      const Text(
+        'Counts reflect administrator-recorded assignments, not staff availability or live job activity.',
+        style: TextStyle(color: AppTheme.muted),
+      ),
     ];
   }
 
@@ -284,17 +241,6 @@ class _OperationsViewState extends State<OperationsView>
     return counts;
   }
 
-  Future<void> export(List<Report> rows) async {
-    final counts = countBy(rows, (r) => r.category);
-    final csv = [
-      'Category,Reports',
-      for (final entry in counts.entries)
-        '"${entry.key.replaceAll('"', '""')}",${entry.value}',
-    ].join('\n');
-    await Clipboard.setData(ClipboardData(text: csv));
-    if (mounted) feedback(context, 'Category summary copied as CSV.');
-  }
-
   List<Widget> insights(List<Report> rows) {
     final resolved = rows.where((r) => r.status == 'Resolved').length;
     final rate = rows.isEmpty ? 0 : (resolved * 100 / rows.length).round();
@@ -315,7 +261,7 @@ class _OperationsViewState extends State<OperationsView>
         ],
       ),
       const SizedBox(height: 16),
-      summary('Resolution rate', '$rate%', '$resolved of ${rows.length} reports resolved'),
+      summary('Resolution rate', rows.isEmpty ? '—' : '$rate%', '$resolved of ${rows.length} reports resolved'),
       breakdown('Current status', countBy(rows, (r) => r.status)),
       const SizedBox(height: 12),
       breakdown('Report categories', countBy(rows, (r) => r.category)),
@@ -323,15 +269,10 @@ class _OperationsViewState extends State<OperationsView>
       breakdown('Campus locations', countBy(rows, (r) => r.location)),
       const SizedBox(height: 12),
       breakdown(
-        'Daily submissions',
+        'Submission dates',
         countBy(rows, (r) => displayDate(r.data['created_at']).split(' · ').first),
       ),
-      const SizedBox(height: 16),
-      OutlinedButton.icon(
-        onPressed: () => export(rows),
-        icon: const Icon(Icons.copy_rounded),
-        label: const Text('Copy category summary (CSV)'),
-      ),
+
     ];
   }
 }
