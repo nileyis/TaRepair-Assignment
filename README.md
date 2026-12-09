@@ -1,7 +1,5 @@
 # TARepair
 
-Campus maintenance reporting and administration for BMIT2073 at TAR UMT.
+Campus maintenance administration. Shared backend and Flutter foundation; admin module on feature/admin.
 
-Development scope: shared Flutter/Supabase foundation and five admin screens. Authentication and student frontend modules remain separate team contributions.
-
-The database rebuild and Android verification are tracked separately; this initial commit is not a completed application.
+See docs/SETUP.md for installation.
