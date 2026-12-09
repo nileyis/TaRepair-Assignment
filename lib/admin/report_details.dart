@@ -179,7 +179,7 @@ class _ReportDetailsState extends State<ReportDetails>
                       line('Location', r.location),
                       line('Category', r.category),
                       line('Description', d['description']),
-                      line('Submitted', displayDate(d['created_at'])),
+                      
                       const SizedBox(height: 8),
                       if (d['image_path'] != null)
                         EvidenceImage(service, d['image_path'] as String)
@@ -194,10 +194,10 @@ class _ReportDetailsState extends State<ReportDetails>
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        line('Team', r.team),
+                        line('Department', r.team),
                         line('Assigned by', d['assigned_by_name']),
-                        line('Priority', r.priority),
-                        line('Assigned', displayDate(d['assigned_at'])),
+                        
+                        
                         line('Target date', r.deadline),
                         line('Remarks', d['assignment_remarks']),
                         if (daysUntilDeadline != null)
@@ -219,7 +219,7 @@ class _ReportDetailsState extends State<ReportDetails>
                       children: [
                         line('Completion remarks', d['completion_remarks']),
                         line('Resolved by', d['resolved_by_name']),
-                        line('Resolved at', displayDate(d['resolved_at'])),
+                        
                         if (d['resolved_at'] != null)
                           line(
                             'Resolution duration',
@@ -252,7 +252,7 @@ class _ReportDetailsState extends State<ReportDetails>
                   OutlinedButton.icon(
                     onPressed: () => edit(r, true),
                     icon: const Icon(Icons.edit),
-                    label: const Text('Edit or reassign maintenance'),
+                    label: const Text('Edit assignment'),
                   ),
                   FilledButton.icon(
                     onPressed: () => edit(r, false),

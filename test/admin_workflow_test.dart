@@ -236,7 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Electrical · 0 active').last);
+    await tester.tap(find.text('Electrical · 0 open').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select target completion date'));
     await tester.pumpAndSettle();

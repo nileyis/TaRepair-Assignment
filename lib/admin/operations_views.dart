@@ -241,6 +241,69 @@ class _OperationsViewState extends State<OperationsView>
     return counts;
   }
 
+  Widget submissionTrend(List<Report> rows) {
+    final now = campusNow();
+    final start = DateTime.utc(now.year, now.month, now.day)
+        .subtract(Duration(days: period - 1));
+    final bucketDays = period == 7 ? 1 : 7;
+    final counts = List<int>.filled((period / bucketDays).ceil(), 0);
+    for (final report in rows) {
+      final created = DateTime.tryParse(report.data['created_at'].toString());
+      if (created == null) continue;
+      final local = created.toUtc().add(const Duration(hours: 8));
+      final day = DateTime.utc(local.year, local.month, local.day);
+      final offset = day.difference(start).inDays;
+      if (offset >= 0 && offset < period) counts[offset ~/ bucketDays]++;
+    }
+    final peak = counts.fold<int>(1, (a, b) => a > b ? a : b);
+    return Section(
+      'Submission trend',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(bucketDays == 1 ? 'Daily report volume' : 'Report volume per 7-day interval'),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 112,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < counts.length; i++)
+                  Expanded(
+                    child: Tooltip(
+                      message: '${dateOnly(start.add(Duration(days: i * bucketDays)))}: ${counts[i]} reports',
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text('${counts[i]}', style: const TextStyle(fontSize: 10)),
+                            const SizedBox(height: 4),
+                            Container(
+                              height: 4 + 78 * counts[i] / peak,
+                              decoration: BoxDecoration(
+                                color: counts[i] == 0 ? AppTheme.border : AppTheme.blue,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [Text(dateOnly(start)), Text(dateOnly(now))],
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> insights(List<Report> rows) {
     final resolved = rows.where((r) => r.status == 'Resolved').length;
     final rate = rows.isEmpty ? 0 : (resolved * 100 / rows.length).round();
@@ -268,10 +331,7 @@ class _OperationsViewState extends State<OperationsView>
       const SizedBox(height: 12),
       breakdown('Campus locations', countBy(rows, (r) => r.location)),
       const SizedBox(height: 12),
-      breakdown(
-        'Submission dates',
-        countBy(rows, (r) => displayDate(r.data['created_at']).split(' · ').first),
-      ),
+      submissionTrend(rows),
 
     ];
   }

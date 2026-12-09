@@ -187,7 +187,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                               t['name'].toString() +
                                   ' · ' +
                                   t['active_count'].toString() +
-                                  ' active',
+                                  ' open',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
