@@ -1,5 +1,3 @@
--- Allow administrators to maintain team names and descriptions. Team ownership,
--- activation and deletion remain governed by the existing workflow.
 alter table public.maintenance_teams
   add constraint maintenance_team_name_length
     check (char_length(btrim(name)) between 1 and 80),
