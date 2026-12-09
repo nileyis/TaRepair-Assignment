@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-/// Reloads only the foreground screen after a report changes or the app resumes.
 mixin VisibleRefresh<T extends StatefulWidget> on State<T> {
   late final AppLifecycleListener _lifecycle;
   late final StreamSubscription<void> _changes;
