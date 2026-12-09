@@ -23,7 +23,7 @@ The app preserves an upload if the final database request times out and the resu
 
 ## Database setup and verification
 
-The deployed migration versions are tracked under `supabase/migrations`. On a fresh local Supabase stack, run `supabase init` once and then `supabase start` from the repository root. Apply the tracked migrations through the CLI. The first migration skips the legacy snapshot on blank installs. The linked development project already has all the migrations through `20261209051508`.
+The deployed migration versions are tracked under `supabase/migrations`. On a fresh local Supabase stack, run `supabase init` once and then `supabase start` from the repository root. Apply the tracked migrations through the CLI. The legacy snapshot migration skips missing legacy tables on blank installs. Existing project backups remain restricted and must not be published to GitHub. The linked development project has applied migrations through `20261209063449`, including the admin workspace upgrade and privileged-helper permissions fix. Keep migration files in GitHub synchronized with the deployed database.
 
 Use Supabase Auth administration to create synthetic development accounts in reserved domains such as `example.com`. Once a development administrator and the synthetic students exist, run `supabase/seed_demo.sql` to create six labeled reports. The seed distributes new demo reports among available synthetic accounts and skips existing demo references. Use three distinct synthetic student accounts for a three-owner demonstration.
 

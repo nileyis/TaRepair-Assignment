@@ -32,4 +32,10 @@ Checks ran on Flutter 3.50.2 and Dart 3.14.2 on 9 December 2026.
 
 - The Android redesign was verified with Flutter widgets and phone-sized renders. A device run of the redesigned version remains open.
 - The single unreferenced legacy image is still in the private bucket. Its storage metadata is recorded in the restricted schema manifest. The image bytes need a verified backup before the approved deletion.
-- Supabase Security Advisor reports the closed legacy backup tables, the administrator-checked RPCs, the project-level RLS event trigger helper, and disabled Auth leaked-password protection. The rollback tests confirmed the assignment RPC rejects students. [Database Advisor checks](https://supabase.com/docs/guides/database/database-linter). [Auth password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+- The privileged `public.rls_auto_enable()` event-trigger helper no longer grants `EXECUTE` to `anon` or `authenticated` (verified on the live project). The two administrator RPC functions remain callable by authenticated users, but perform explicit database-side administrator checks. Supabase Auth leaked-password protection remains disabled and should be enabled in the Supabase dashboard where available. The rollback tests confirmed the assignment RPC rejects students. [Database Advisor checks](https://supabase.com/docs/guides/database/database-linter). [Auth password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+## Independent verification follow-up
+
+- The live `supabase/tests/admin_workflow.sql` rollback test was executed again after the RLS helper permission change and returned success for administrator lifecycle operations, role restrictions, version conflicts, audit entries and notifications.
+- A GitHub Actions workflow now checks formatting, runs Flutter static analysis and widget tests, and builds an Android debug APK for pull requests and main. Review actual run results in the repository Actions tab; do not infer APK success from tests alone.
+- The missing `20261209062507_admin_workspace_features` migration was recovered from the deployed migration history and committed. The `20261209063449_secure_rls_event_trigger_privileges` migration is also recorded in GitHub.
