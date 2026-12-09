@@ -235,12 +235,10 @@ class _EvidenceImageState extends State<EvidenceImage> {
         onTap: () => showDialog<void>(
           useRootNavigator: false,
           context: context,
-          builder: (context) => Dialog(
-            child: InteractiveViewer(
-              child: Image.network(
-                link,
-                errorBuilder: (_, e, st) => const Text('Image unavailable'),
-              ),
+          builder: (context) => Dialog.fullscreen(
+            child: Scaffold(
+              appBar: AppBar(title: const Text('Report evidence'), leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context))),
+              body: Center(child: InteractiveViewer(minScale: 1, maxScale: 5, child: Image.network(link, errorBuilder: (_, e, st) => const Text('Image unavailable')))),
             ),
           ),
         ),

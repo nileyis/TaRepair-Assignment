@@ -26,6 +26,7 @@ class _OperationsViewState extends State<OperationsView>
     with VisibleRefresh<OperationsView> {
   Future<List<Report>>? reports;
   bool stale = false;
+  int request = 0;
   List<Data> departments = [];
   int period = 30;
 
@@ -68,16 +69,17 @@ class _OperationsViewState extends State<OperationsView>
   @override
   Future<void> refreshVisibleData() async {
     if (!mounted) return;
+    final token = ++request;
     final next = load();
     if (reports == null) setState(() => reports = next);
     try {
       final result = await next;
-      if (mounted) setState(() {
+      if (mounted && token == request) setState(() {
         reports = Future.value(result);
         stale = false;
       });
     } catch (_) {
-      if (mounted) setState(() => stale = true);
+      if (mounted && token == request) setState(() => stale = true);
     }
   }
 
@@ -335,7 +337,10 @@ class _OperationsViewState extends State<OperationsView>
               label: Text('$days days'),
               selected: period == days,
               onSelected: (_) {
-                setState(() => period = days);
+                setState(() {
+                  period = days;
+                  reports = null;
+                });
                 refreshVisibleData();
               },
             ),

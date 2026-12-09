@@ -22,6 +22,8 @@ class ReportDetails extends StatefulWidget {
 class _ReportDetailsState extends State<ReportDetails>
     with VisibleRefresh<ReportDetails> {
   late Future<List<dynamic>> data;
+  bool stale = false;
+  DateTime? lastSync;
   AdminService get service => widget.service;
   @override
   void initState() {
@@ -48,12 +50,15 @@ class _ReportDetailsState extends State<ReportDetails>
     final previous = data;
     try {
       final result = await next;
-      if (background && mounted && identical(data, previous)) {
+      if (mounted && identical(data, previous)) {
         setState(() {
           data = Future.value(result);
+          stale = false;
+          lastSync = campusNow();
         });
       }
     } catch (_) {
+      if (background && mounted) setState(() => stale = true);
     }
   }
 
@@ -107,6 +112,8 @@ class _ReportDetailsState extends State<ReportDetails>
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
+                if (stale) StaleDataNotice(refresh),
+                if (lastSync != null) Text('Updated ${lastSync!.toIso8601String().substring(11, 16)} MYT', style: Theme.of(context).textTheme.bodySmall),
                 Section(
                   r.reference,
                   Column(
@@ -154,9 +161,9 @@ class _ReportDetailsState extends State<ReportDetails>
                       line('Description', d['description']),
                       
                       const SizedBox(height: 8),
-                      if (d['image_path'] != null)
+                      if (d['image_path'] != null && !(r.status == 'Resolved' && d['completion_image_path'] != null))
                         EvidenceImage(service, d['image_path'] as String)
-                      else
+                      else if (d['image_path'] == null)
                         const Text('No original evidence attached.'),
                     ],
                   ),
@@ -198,16 +205,31 @@ class _ReportDetailsState extends State<ReportDetails>
                             'Resolution duration',
                             r.resolutionMinutes == null ? 'Not available' : formatDuration(r.resolutionMinutes!),
                           ),
-                        if (d['completion_image_path'] != null)
+                        if (d['completion_image_path'] != null && d['image_path'] == null)
                           EvidenceImage(
                             service,
                             d['completion_image_path'] as String,
                           )
-                        else
+                        else if (d['completion_image_path'] == null)
                           const Text('No completion image attached.'),
                       ],
                     ),
                   ),
+                if (r.status == 'Resolved' && d['image_path'] is String && d['completion_image_path'] is String)
+                  Section('Before and after', Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: Column(children: [
+                        const Text('Before'),
+                        EvidenceImage(service, d['image_path'] as String),
+                      ])),
+                      const SizedBox(width: 8),
+                      Expanded(child: Column(children: [
+                        const Text('After'),
+                        EvidenceImage(service, d['completion_image_path'] as String),
+                      ])),
+                    ],
+                  )),
                 Section('Activity timeline', ActivityList(a)),
               ],
             ),

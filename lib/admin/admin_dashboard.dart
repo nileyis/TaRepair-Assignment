@@ -28,6 +28,8 @@ class AdminDashboard extends StatefulWidget {
 class _AdminDashboardState extends State<AdminDashboard>
     with VisibleRefresh<AdminDashboard> {
   late Future<List<dynamic>> dashboard;
+  bool stale = false;
+  DateTime? lastSync;
   AdminService get service => widget.service;
 
   @override
@@ -71,12 +73,15 @@ class _AdminDashboardState extends State<AdminDashboard>
     final previous = dashboard;
     try {
       final result = await next;
-      if (background && mounted && identical(dashboard, previous)) {
+      if (mounted && identical(dashboard, previous)) {
         setState(() {
           dashboard = Future.value(result);
+          stale = false;
+          lastSync = campusNow();
         });
       }
     } catch (_) {
+      if (background && mounted) setState(() => stale = true);
     }
   }
 
@@ -194,6 +199,8 @@ class _AdminDashboardState extends State<AdminDashboard>
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               children: [
+                if (stale) StaleDataNotice(refresh),
+                if (lastSync != null) Text('Updated ${lastSync!.toIso8601String().substring(11, 16)} MYT', style: Theme.of(context).textTheme.bodySmall),
                 Text(
                   MaterialLocalizations.of(context).formatFullDate(campusNow()),
                   style: theme.labelLarge?.copyWith(color: AppTheme.muted),
