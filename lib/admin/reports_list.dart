@@ -337,13 +337,6 @@ class _ReportsListState extends State<ReportsList>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Maintenance reports'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh reports',
-            onPressed: reload,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(

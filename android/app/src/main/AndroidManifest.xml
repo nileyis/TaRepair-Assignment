@@ -3,7 +3,7 @@
     <application
         android:label="TARepair"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/tarepair_mark">
         <activity
             android:name=".MainActivity"
             android:exported="true"

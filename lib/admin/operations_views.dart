@@ -93,13 +93,6 @@ class _OperationsViewState extends State<OperationsView>
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: refreshVisibleData,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
       ),
       body: SafeArea(
         top: false,

@@ -125,11 +125,6 @@ class _AdminDashboardState extends State<AdminDashboard>
       ),
       actions: [
         IconButton(
-          tooltip: 'Refresh overview',
-          onPressed: refresh,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-        IconButton(
           tooltip: 'Sign out',
           onPressed: signOut,
           icon: const Icon(Icons.logout_rounded),
