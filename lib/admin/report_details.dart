@@ -54,7 +54,6 @@ class _ReportDetailsState extends State<ReportDetails>
         });
       }
     } catch (_) {
-      // Background failures keep the last successful snapshot visible.
     }
   }
 
