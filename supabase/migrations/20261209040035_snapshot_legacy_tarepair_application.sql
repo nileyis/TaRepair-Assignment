@@ -1,4 +1,3 @@
--- Fresh projects have no legacy tables to archive.
 do $snapshot$
 begin
   if to_regclass('public.profiles') is null

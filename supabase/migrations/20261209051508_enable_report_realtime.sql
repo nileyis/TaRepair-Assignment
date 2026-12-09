@@ -1,4 +1,3 @@
--- Report RLS remains in effect for Postgres Changes subscribers.
 do $publication$
 begin
   if not exists (

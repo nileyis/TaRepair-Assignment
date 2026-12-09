@@ -1,5 +1,3 @@
--- Run as the SQL editor owner in the TARepair development project.
--- Existing development accounts are required. All test writes roll back.
 begin;
 
 create temporary table workflow_fixture as
