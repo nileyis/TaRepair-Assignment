@@ -27,8 +27,6 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
       - name: Static analysis
         run: flutter analyze
       - name: Unit and widget tests
@@ -36,3 +34,6 @@ jobs:
       - name: Build Android debug APK
         if: github.event_name != 'push' || github.ref == 'refs/heads/main'
         run: flutter build apk --debug --target-platform android-arm64
+      - name: Check formatting
+        if: always()
+        run: dart format --output=none --set-exit-if-changed lib test

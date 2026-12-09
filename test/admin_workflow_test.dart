@@ -135,9 +135,9 @@ void main() {
     await tester.enterText(find.byType(TextField), 'projector');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Overview'));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Maintenance overview'), findsOneWidget);
+    expect(find.text('Operations centre'), findsOneWidget);
     await tester.tap(find.widgetWithText(NavigationDestination, 'Reports'));
     await tester.pumpAndSettle();
 
@@ -152,6 +152,33 @@ void main() {
       isTrue,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Operations tabs open real data views', (tester) async {
+    final service = TestAdminService()..status = 'In Progress';
+    addTearDown(service.changes.close);
+    await tester.binding.setSurfaceSize(const Size(393, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: AdminWorkspace(
+          service: service,
+          profile: const {'full_name': 'Demo Administrator'},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final (tab, title) in [
+      ('Tasks', 'Task centre'),
+      ('Teams', 'Maintenance teams'),
+      ('Insights', 'Performance insights'),
+    ]) {
+      await tester.tap(find.widgetWithText(NavigationDestination, tab));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('Report filters and foreground changes update the report list', (

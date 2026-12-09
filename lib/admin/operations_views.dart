@@ -25,6 +25,7 @@ class OperationsView extends StatefulWidget {
 class _OperationsViewState extends State<OperationsView>
     with VisibleRefresh<OperationsView> {
   late Future<List<Report>> reports;
+  List<Data> departments = [];
   String taskFilter = 'All';
   String? teamFilter;
   int period = 30;
@@ -39,6 +40,7 @@ class _OperationsViewState extends State<OperationsView>
   }
 
   Future<List<Report>> load() async {
+    if (widget.mode == 3) departments = await widget.service.teams();
     final rows = <Report>[];
     final ids = <String>{};
     final filter = ReportFilter(
@@ -199,13 +201,13 @@ class _OperationsViewState extends State<OperationsView>
 
   List<Widget> teams(List<Report> rows) {
     final names = <String>{
-      ...categories,
+      for (final team in departments) team['name'].toString(),
       for (final report in rows)
         if (report.team != null) report.team!,
     };
     final active = rows.where((r) => r.status == 'In Progress');
     return [
-      heading('Team workload', 'Review department capacity and assigned jobs.'),
+      heading('Team workload', 'Review department workload and assigned jobs.'),
       summary('Assigned active jobs', '${active.length}', '${names.length} departments'),
       for (final name in names)
         Card(
