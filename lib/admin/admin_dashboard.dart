@@ -79,7 +79,6 @@ class _AdminDashboardState extends State<AdminDashboard>
         });
       }
     } catch (_) {
-      // Background refreshes leave the last successful dashboard visible.
     }
   }
 
