@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/report.dart';
 import '../services/admin_service.dart';
+import '../theme/app_theme.dart';
 
 String friendlyError(Object error) {
   if (error is StateError) return error.message.toString();
@@ -104,65 +105,88 @@ class ReportCard extends StatelessWidget {
   final VoidCallback onTap;
   const ReportCard(this.report, this.onTap, {super.key});
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    elevation: 0,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    report.reference,
-                    style: const TextStyle(
-                      color: Color(0xFF64748B),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (icon, accent) = switch (report.category) {
+      'Electrical' => (Icons.bolt_rounded, const Color(0xFF865008)),
+      'Plumbing' => (Icons.water_drop_outlined, AppTheme.blue),
+      'Cleaning' => (Icons.cleaning_services_outlined, const Color(0xFF176C53)),
+      _ => (Icons.build_outlined, AppTheme.navy),
+    };
+    final metadataStyle = text.bodySmall?.copyWith(color: AppTheme.muted);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .09),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: accent, size: 21),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(report.reference, style: metadataStyle),
+                        const SizedBox(height: 3),
+                        Text(report.title, style: text.titleMedium),
+                      ],
                     ),
                   ),
-                ),
-                const Icon(Icons.chevron_right, size: 20),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              report.title,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 5),
-            Text(report.location + ' · ' + report.category),
-            const SizedBox(height: 5),
-            Text(
-              displayDate(report.data['created_at']),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                StatusBadge(report.status),
-                if (report.priority != null) StatusBadge(report.priority!),
-                if (report.overdue) const StatusBadge('Overdue'),
-              ],
-            ),
-            if (report.team != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(report.team! + ' · Due ' + report.deadline),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppTheme.muted,
+                  ),
+                ],
               ),
-          ],
+              const SizedBox(height: 9),
+              Text(
+                '${report.location} · ${report.category}',
+                style: metadataStyle,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                displayDate(report.data['created_at']),
+                style: metadataStyle,
+              ),
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  StatusBadge(report.status),
+                  if (report.priority != null) StatusBadge(report.priority!),
+                  if (report.overdue) const StatusBadge('Overdue'),
+                ],
+              ),
+              if (report.team != null) ...[
+                const Divider(height: 18),
+                Text(
+                  '${report.team} · Due ${report.deadline}',
+                  style: metadataStyle,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class EvidenceImage extends StatefulWidget {

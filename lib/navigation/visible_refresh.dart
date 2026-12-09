@@ -9,6 +9,7 @@ mixin VisibleRefresh<T extends StatefulWidget> on State<T> {
   bool _refreshing = false;
   bool _refreshRequested = false;
 
+  bool get refreshEnabled => true;
   Stream<void> get reportChanges;
   Future<void> refreshVisibleData();
 
@@ -21,6 +22,7 @@ mixin VisibleRefresh<T extends StatefulWidget> on State<T> {
 
   bool get _isVisible =>
       mounted &&
+      refreshEnabled &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
       ModalRoute.of(context)?.isCurrent == true;
 

@@ -5,16 +5,21 @@ import 'package:material_ui/material_ui.dart';
 import '../models/report.dart';
 import '../navigation/visible_refresh.dart';
 import '../services/admin_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/admin_widgets.dart';
 import 'report_details.dart';
 
 class ReportsList extends StatefulWidget {
   final AdminService service;
   final String initialStatus;
+  final int filterRequest;
+  final bool active;
   const ReportsList({
     super.key,
     required this.service,
     this.initialStatus = 'All',
+    this.filterRequest = 0,
+    this.active = true,
   });
   @override
   State<ReportsList> createState() => _ReportsListState();
@@ -54,6 +59,34 @@ class _ReportsListState extends State<ReportsList>
     super.initState();
     status = widget.initialStatus;
     reload();
+  }
+
+  @override
+  bool get refreshEnabled => widget.active;
+
+  @override
+  void didUpdateWidget(covariant ReportsList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.filterRequest != oldWidget.filterRequest) {
+      debounce?.cancel();
+      search.clear();
+      status = widget.initialStatus;
+      resetAdvancedFilters();
+      reload();
+    } else if (widget.active && !oldWidget.active) {
+      reload(preserveRows: true);
+    }
+  }
+
+  void resetAdvancedFilters() {
+    category = 'All';
+    team = 'All';
+    priority = 'All';
+    sort = 'Newest';
+    overdue = false;
+    urgent = false;
+    from = null;
+    to = null;
   }
 
   @override
@@ -303,37 +336,63 @@ class _ReportsListState extends State<ReportsList>
         title: const Text('Maintenance reports'),
         actions: [
           IconButton(
-            onPressed: filters,
-            tooltip: 'Advanced filters',
-            icon: Icon(active ? Icons.filter_alt : Icons.filter_alt_outlined),
+            tooltip: 'Refresh reports',
+            onPressed: reload,
+            icon: const Icon(Icons.refresh_rounded),
           ),
-          IconButton(onPressed: reload, icon: const Icon(Icons.refresh)),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                controller: search,
-                onChanged: (_) {
-                  debounce?.cancel();
-                  generation++;
-                  debounce = Timer(const Duration(milliseconds: 350), reload);
-                },
-                decoration: InputDecoration(
-                  hintText: 'Search reports or reporter',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      search.clear();
-                      debounce?.cancel();
-                      reload();
-                    },
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: search,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) {
+                        debounce?.cancel();
+                        reload();
+                      },
+                      onChanged: (_) {
+                        debounce?.cancel();
+                        generation++;
+                        setState(() {});
+                        debounce = Timer(
+                          const Duration(milliseconds: 350),
+                          reload,
+                        );
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Search reports',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  search.clear();
+                                  debounce?.cancel();
+                                  reload();
+                                },
+                              ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: 'Advanced filters',
+                    onPressed: filters,
+                    icon: Badge(
+                      isLabelVisible: active,
+                      child: const Icon(Icons.tune_rounded),
+                    ),
+                  ),
+                ],
               ),
             ),
             SingleChildScrollView(
@@ -345,6 +404,10 @@ class _ReportsListState extends State<ReportsList>
                       (v) => Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
+                          showCheckmark: false,
+                          labelPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                          ),
                           label: Text(
                             v +
                                 ' (' +
@@ -365,21 +428,14 @@ class _ReportsListState extends State<ReportsList>
             if (active)
               TextButton.icon(
                 onPressed: () {
-                  setState(() {
-                    category = 'All';
-                    team = 'All';
-                    priority = 'All';
-                    sort = 'Newest';
-                    overdue = false;
-                    urgent = false;
-                    from = null;
-                    to = null;
-                  });
+                  setState(resetAdvancedFilters);
                   reload();
                 },
                 icon: const Icon(Icons.clear_all),
                 label: const Text('Clear advanced filters'),
               ),
+            const SizedBox(height: 6),
+            const Divider(height: 1, color: AppTheme.border),
             Expanded(
               child: failed
                   ? ErrorState(reload)
@@ -388,17 +444,25 @@ class _ReportsListState extends State<ReportsList>
                   : RefreshIndicator(
                       onRefresh: reload,
                       child: ListView.builder(
+                        primary: false,
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(16),
-                        itemCount: rows.isEmpty ? 1 : rows.length + 1,
+                        itemCount: rows.isEmpty
+                            ? 1
+                            : rows.length + (busy || more ? 1 : 0),
                         itemBuilder: (context, i) {
-                          if (rows.isEmpty)
+                          if (rows.isEmpty) {
                             return const Padding(
-                              padding: EdgeInsets.all(32),
-                              child: Center(
-                                child: Text('No matching reports.'),
+                              padding: EdgeInsets.symmetric(vertical: 52),
+                              child: Column(
+                                children: [
+                                  Icon(Icons.search_off_rounded, size: 36),
+                                  SizedBox(height: 12),
+                                  Text('No matching reports.'),
+                                ],
                               ),
                             );
+                          }
                           if (i < rows.length)
                             return ReportCard(rows[i], () => detail(rows[i]));
                           return Padding(
@@ -407,13 +471,9 @@ class _ReportsListState extends State<ReportsList>
                                 ? const Center(
                                     child: CircularProgressIndicator(),
                                   )
-                                : more
-                                ? OutlinedButton(
+                                : OutlinedButton(
                                     onPressed: loadMore,
                                     child: const Text('Load more'),
-                                  )
-                                : const Center(
-                                    child: Text('All matching reports shown'),
                                   ),
                           );
                         },

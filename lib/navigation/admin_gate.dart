@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../admin/admin_dashboard.dart';
+import 'admin_workspace.dart';
 import '../services/admin_service.dart';
 
 class AdminGate extends StatefulWidget {
@@ -95,7 +95,7 @@ class _AdminGateState extends State<AdminGate> {
             key: navigator,
             onGenerateRoute: (_) => MaterialPageRoute<void>(
               builder: (_) =>
-                  AdminDashboard(service: service, profile: verified),
+                  AdminWorkspace(service: service, profile: verified),
             ),
           ),
         );

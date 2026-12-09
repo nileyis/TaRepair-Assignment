@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:tarepair/admin/admin_dashboard.dart';
+import 'package:tarepair/navigation/admin_workspace.dart';
+import 'package:tarepair/theme/app_theme.dart';
 import 'package:tarepair/admin/report_details.dart';
 import 'package:tarepair/admin/reports_list.dart';
 import 'package:tarepair/models/report.dart';
@@ -107,9 +108,12 @@ void main() {
   ) async {
     final service = TestAdminService();
     addTearDown(service.changes.close);
+    await tester.binding.setSurfaceSize(const Size(393, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
-        home: AdminDashboard(
+        theme: AppTheme.light,
+        home: AdminWorkspace(
           service: service,
           profile: const {'full_name': 'Demo Administrator'},
         ),
@@ -117,7 +121,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Welcome, Demo Administrator'), findsOneWidget);
-    await tester.tap(find.text('Pending').hitTestable().first);
+    await tester.tap(
+      find.widgetWithText(InkWell, 'Pending').hitTestable().first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Pending (1)'), findsOneWidget);
     final pending = tester.widget<ChoiceChip>(
@@ -125,6 +131,27 @@ void main() {
     );
     expect(pending.selected, isTrue);
     expect(find.text('Faulty projector'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'projector');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Overview'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maintenance overview'), findsOneWidget);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Reports'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      'projector',
+    );
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Pending (1)'))
+          .selected,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Report filters and foreground changes update the report list', (
