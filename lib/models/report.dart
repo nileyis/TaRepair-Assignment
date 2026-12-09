@@ -68,10 +68,12 @@ extension ReportCompletion on Report {
     if (start == null || end == null || end.isBefore(start)) return null;
     return end.difference(start).inMinutes;
   }
+
   bool? get completedOnTime {
     final end = DateTime.tryParse(data['resolved_at'].toString());
     final due = data['target_date']?.toString();
     if (end == null || due == null) return null;
-    return dateOnly(end.toUtc().add(const Duration(hours: 8))).compareTo(due) <= 0;
+    return dateOnly(end.toUtc().add(const Duration(hours: 8))).compareTo(due) <=
+        0;
   }
 }

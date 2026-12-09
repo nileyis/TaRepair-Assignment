@@ -106,157 +106,197 @@ class _ReportDetailsState extends State<ReportDetails>
           final a = s.data![1] as List<Data>;
           final d = r.data;
           final daysUntilDeadline = r.daysUntilDeadline;
-          return Column(children: [Expanded(child: RefreshIndicator(
-            onRefresh: refresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (stale) StaleDataNotice(refresh),
-                if (lastSync != null) Text('Updated ${lastSync!.toIso8601String().substring(11, 16)} MYT', style: Theme.of(context).textTheme.bodySmall),
-                Section(
-                  r.reference,
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          return Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
                     children: [
-                      Text(
-                        r.title,
-                        style: Theme.of(context).textTheme.headlineSmall,
+                      if (stale) StaleDataNotice(refresh),
+                      if (lastSync != null)
+                        Text(
+                          'Updated ${lastSync!.toIso8601String().substring(11, 16)} MYT',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      Section(
+                        r.reference,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r.title,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                StatusBadge(r.status),
+                                if (r.priority != null)
+                                  StatusBadge(r.priority!),
+                                if (r.overdue) const StatusBadge('Overdue'),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          StatusBadge(r.status),
-                          if (r.priority != null) StatusBadge(r.priority!),
-                          if (r.overdue) const StatusBadge('Overdue'),
-                        ],
+                      ReportProgress(r.status),
+                      Card(
+                        child: ExpansionTile(
+                          title: const Text('Reporter information'),
+                          childrenPadding: const EdgeInsets.all(16),
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                line('Name', d['reporter_name']),
+                                line('Student ID', d['student_id']),
+                                line('Faculty', d['faculty']),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                ),
-                ReportProgress(r.status),
-                Card(child: ExpansionTile(
-                  title: const Text('Reporter information'),
-                  childrenPadding: const EdgeInsets.all(16),
-                  children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      line('Name', d['reporter_name']),
-                      line('Student ID', d['student_id']),
-                      line('Faculty', d['faculty']),
-                    ],
-                  ),
-                  ],
-                )),
-                Section(
-                  'Issue information',
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      line('Location', r.location),
-                      line('Category', r.category),
-                      line('Description', d['description']),
-                      
-                      const SizedBox(height: 8),
-                      if (d['image_path'] != null && !(r.status == 'Resolved' && d['completion_image_path'] != null))
-                        EvidenceImage(service, d['image_path'] as String)
-                      else if (d['image_path'] == null)
-                        const Text('No original evidence attached.'),
-                    ],
-                  ),
-                ),
-                if (r.team != null)
-                  Section(
-                    'Maintenance assignment',
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        line('Department', r.team),
-                        line('Assigned by', d['assigned_by_name']),
-                        
-                        
-                        line('Target date', r.deadline),
-                        line('Remarks', d['assignment_remarks']),
-                        if (daysUntilDeadline != null)
-                          Text(switch (daysUntilDeadline) {
-                            < -1 => '${-daysUntilDeadline} days overdue',
-                            -1 => '1 day overdue',
-                            0 => 'Due today',
-                            1 => '1 day remaining',
-                            _ => '$daysUntilDeadline days remaining',
-                          }),
-                      ],
-                    ),
-                  ),
-                if (r.status == 'Resolved')
-                  Section(
-                    'Resolution summary',
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        line('Completion remarks', d['completion_remarks']),
-                        line('Resolved by', d['resolved_by_name']),
-                        
-                        if (d['resolved_at'] != null)
-                          line(
-                            'Resolution duration',
-                            r.resolutionMinutes == null ? 'Not available' : formatDuration(r.resolutionMinutes!),
+                      Section(
+                        'Issue information',
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            line('Location', r.location),
+                            line('Category', r.category),
+                            line('Description', d['description']),
+
+                            const SizedBox(height: 8),
+                            if (d['image_path'] != null &&
+                                !(r.status == 'Resolved' &&
+                                    d['completion_image_path'] != null))
+                              EvidenceImage(service, d['image_path'] as String)
+                            else if (d['image_path'] == null)
+                              const Text('No original evidence attached.'),
+                          ],
+                        ),
+                      ),
+                      if (r.team != null)
+                        Section(
+                          'Maintenance assignment',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              line('Department', r.team),
+                              line('Assigned by', d['assigned_by_name']),
+
+                              line('Target date', r.deadline),
+                              line('Remarks', d['assignment_remarks']),
+                              if (daysUntilDeadline != null)
+                                Text(switch (daysUntilDeadline) {
+                                  < -1 => '${-daysUntilDeadline} days overdue',
+                                  -1 => '1 day overdue',
+                                  0 => 'Due today',
+                                  1 => '1 day remaining',
+                                  _ => '$daysUntilDeadline days remaining',
+                                }),
+                            ],
                           ),
-                        if (d['completion_image_path'] != null && d['image_path'] == null)
-                          EvidenceImage(
-                            service,
-                            d['completion_image_path'] as String,
-                          )
-                        else if (d['completion_image_path'] == null)
-                          const Text('No completion image attached.'),
-                      ],
-                    ),
-                  ),
-                if (r.status == 'Resolved' && d['image_path'] is String && d['completion_image_path'] is String)
-                  Section('Before and after', Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: Column(children: [
-                        const Text('Before'),
-                        EvidenceImage(service, d['image_path'] as String),
-                      ])),
-                      const SizedBox(width: 8),
-                      Expanded(child: Column(children: [
-                        const Text('After'),
-                        EvidenceImage(service, d['completion_image_path'] as String),
-                      ])),
+                        ),
+                      if (r.status == 'Resolved')
+                        Section(
+                          'Resolution summary',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              line(
+                                'Completion remarks',
+                                d['completion_remarks'],
+                              ),
+                              line('Resolved by', d['resolved_by_name']),
+
+                              if (d['resolved_at'] != null)
+                                line(
+                                  'Resolution duration',
+                                  r.resolutionMinutes == null
+                                      ? 'Not available'
+                                      : formatDuration(r.resolutionMinutes!),
+                                ),
+                              if (d['completion_image_path'] != null &&
+                                  d['image_path'] == null)
+                                EvidenceImage(
+                                  service,
+                                  d['completion_image_path'] as String,
+                                )
+                              else if (d['completion_image_path'] == null)
+                                const Text('No completion image attached.'),
+                            ],
+                          ),
+                        ),
+                      if (r.status == 'Resolved' &&
+                          d['image_path'] is String &&
+                          d['completion_image_path'] is String)
+                        Section(
+                          'Before and after',
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    const Text('Before'),
+                                    EvidenceImage(
+                                      service,
+                                      d['image_path'] as String,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    const Text('After'),
+                                    EvidenceImage(
+                                      service,
+                                      d['completion_image_path'] as String,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Section('Activity timeline', ActivityList(a)),
                     ],
-                  )),
-                Section('Activity timeline', ActivityList(a)),
-              ],
-            ),
-          )),
-          ActionFooter(children: [
-                if (r.status == 'Pending')
-                  FilledButton.icon(
-                    onPressed: () => edit(r, true),
-                    icon: const Icon(Icons.assignment_ind_outlined),
-                    label: const Text('Assign maintenance'),
                   ),
-                if (r.status == 'In Progress') ...[
-                  OutlinedButton.icon(
-                    onPressed: () => edit(r, true),
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Edit assignment'),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () => edit(r, false),
-                    icon: const Icon(Icons.update),
-                    label: const Text('Update status'),
-                  ),
+                ),
+              ),
+              ActionFooter(
+                children: [
+                  if (r.status == 'Pending')
+                    FilledButton.icon(
+                      onPressed: () => edit(r, true),
+                      icon: const Icon(Icons.assignment_ind_outlined),
+                      label: const Text('Assign maintenance'),
+                    ),
+                  if (r.status == 'In Progress') ...[
+                    OutlinedButton.icon(
+                      onPressed: () => edit(r, true),
+                      icon: const Icon(Icons.edit),
+                      label: const Text('Edit assignment'),
+                    ),
+                    FilledButton.icon(
+                      onPressed: () => edit(r, false),
+                      icon: const Icon(Icons.update),
+                      label: const Text('Update status'),
+                    ),
+                  ],
+                  if (r.status == 'Resolved')
+                    const Center(child: Text('Resolved · Read-only history')),
                 ],
-                if (r.status == 'Resolved')
-                  const Center(child: Text('Resolved · Read-only history')),
-              ]),
-            ]);
+              ),
+            ],
+          );
         },
       ),
     ),

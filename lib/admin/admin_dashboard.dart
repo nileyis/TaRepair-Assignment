@@ -195,7 +195,11 @@ class _AdminDashboardState extends State<AdminDashboard>
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               children: [
                 if (stale) StaleDataNotice(refresh),
-                if (lastSync != null) Text('Updated ${lastSync!.toIso8601String().substring(11, 16)} MYT', style: Theme.of(context).textTheme.bodySmall),
+                if (lastSync != null)
+                  Text(
+                    'Updated ${lastSync!.toIso8601String().substring(11, 16)} MYT',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 Text(
                   MaterialLocalizations.of(context).formatFullDate(campusNow()),
                   style: theme.labelLarge?.copyWith(color: AppTheme.muted),
@@ -250,7 +254,10 @@ class _AdminDashboardState extends State<AdminDashboard>
                   for (final report in attention.take(3))
                     ReportCard(report, () => openReport(report)),
                 const SizedBox(height: 16),
-                Section('Recent activity', ActivityList(activity.take(3).toList())),
+                Section(
+                  'Recent activity',
+                  ActivityList(activity.take(3).toList()),
+                ),
               ],
             ),
           );
@@ -303,9 +310,13 @@ class _AttentionSummary extends StatelessWidget {
           const SizedBox(height: 18),
           Row(
             children: [
-              Expanded(child: _count(overdue, 'Overdue', Icons.event_busy_outlined)),
+              Expanded(
+                child: _count(overdue, 'Overdue', Icons.event_busy_outlined),
+              ),
               const SizedBox(width: 12),
-              Expanded(child: _count(urgent, 'Urgent', Icons.priority_high_rounded)),
+              Expanded(
+                child: _count(urgent, 'Urgent', Icons.priority_high_rounded),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -329,7 +340,14 @@ class _AttentionSummary extends StatelessWidget {
       children: [
         Icon(icon, color: const Color(0xFFDFE8FF), size: 20),
         const SizedBox(height: 6),
-        Text('$count', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
+        Text(
+          '$count',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         Text(label, style: const TextStyle(color: Colors.white)),
       ],
     ),

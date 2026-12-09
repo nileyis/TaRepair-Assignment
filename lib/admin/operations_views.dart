@@ -71,13 +71,18 @@ class _OperationsViewState extends State<OperationsView>
     if (!mounted) return;
     final token = ++request;
     final next = load();
-    if (reports == null) setState(() => reports = next);
+    if (reports == null) {
+      setState(() {
+        reports = next;
+      });
+    }
     try {
       final result = await next;
-      if (mounted && token == request) setState(() {
-        reports = Future.value(result);
-        stale = false;
-      });
+      if (mounted && token == request)
+        setState(() {
+          reports = Future.value(result);
+          stale = false;
+        });
     } catch (_) {
       if (mounted && token == request) setState(() => stale = true);
     }
@@ -91,9 +96,7 @@ class _OperationsViewState extends State<OperationsView>
     };
     if (reports == null) return const SizedBox.shrink();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-      ),
+      appBar: AppBar(title: Text(title)),
       body: SafeArea(
         top: false,
         child: FutureBuilder<List<Report>>(
@@ -142,9 +145,7 @@ class _OperationsViewState extends State<OperationsView>
     margin: const EdgeInsets.only(bottom: 16),
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [AppTheme.navy, AppTheme.blue],
-      ),
+      gradient: const LinearGradient(colors: [AppTheme.navy, AppTheme.blue]),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
@@ -167,11 +168,19 @@ class _OperationsViewState extends State<OperationsView>
 
   List<Widget> teams() {
     final active = departments.fold<int>(
-      0, (sum, team) => sum + ((team['active_count'] as num?)?.toInt() ?? 0),
+      0,
+      (sum, team) => sum + ((team['active_count'] as num?)?.toInt() ?? 0),
     );
     return [
-      heading('Assignment directory', 'Recorded assignments, not staff availability.'),
-      summary('Open assignments', '$active', '${departments.length} configured departments'),
+      heading(
+        'Assignment directory',
+        'Recorded assignments, not staff availability.',
+      ),
+      summary(
+        'Open assignments',
+        '$active',
+        '${departments.length} configured departments',
+      ),
       if (departments.isEmpty) const Text('No departments configured.'),
       for (final team in departments)
         Card(
@@ -186,7 +195,10 @@ class _OperationsViewState extends State<OperationsView>
                     const Icon(Icons.business_outlined, color: AppTheme.blue),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(team['name'].toString(), style: Theme.of(context).textTheme.titleMedium),
+                      child: Text(
+                        team['name'].toString(),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                   ],
                 ),
@@ -197,12 +209,10 @@ class _OperationsViewState extends State<OperationsView>
                     Text("${team['overdue_count'] ?? 0} overdue"),
                   ],
                 ),
-
               ],
             ),
           ),
         ),
-
     ];
   }
 
@@ -251,8 +261,11 @@ class _OperationsViewState extends State<OperationsView>
 
   Widget submissionTrend(List<Report> rows) {
     final now = campusNow();
-    final start = DateTime.utc(now.year, now.month, now.day)
-        .subtract(Duration(days: period - 1));
+    final start = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: period - 1));
     final bucketDays = period == 7 ? 1 : 7;
     final counts = List<int>.filled((period / bucketDays).ceil(), 0);
     for (final report in rows) {
@@ -269,7 +282,11 @@ class _OperationsViewState extends State<OperationsView>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(bucketDays == 1 ? 'Daily report volume' : 'Report volume per 7-day interval'),
+          Text(
+            bucketDays == 1
+                ? 'Daily report volume'
+                : 'Report volume per 7-day interval',
+          ),
           const SizedBox(height: 16),
           SizedBox(
             height: 112,
@@ -279,18 +296,24 @@ class _OperationsViewState extends State<OperationsView>
                 for (var i = 0; i < counts.length; i++)
                   Expanded(
                     child: Tooltip(
-                      message: '${dateOnly(start.add(Duration(days: i * bucketDays)))}: ${counts[i]} reports',
+                      message:
+                          '${dateOnly(start.add(Duration(days: i * bucketDays)))}: ${counts[i]} reports',
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 3),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Text('${counts[i]}', style: const TextStyle(fontSize: 10)),
+                            Text(
+                              '${counts[i]}',
+                              style: const TextStyle(fontSize: 10),
+                            ),
                             const SizedBox(height: 4),
                             Container(
                               height: 4 + 78 * counts[i] / peak,
                               decoration: BoxDecoration(
-                                color: counts[i] == 0 ? AppTheme.border : AppTheme.blue,
+                                color: counts[i] == 0
+                                    ? AppTheme.border
+                                    : AppTheme.blue,
                                 borderRadius: BorderRadius.circular(5),
                               ),
                             ),
@@ -316,12 +339,22 @@ class _OperationsViewState extends State<OperationsView>
     final resolved = rows.where((r) => r.status == 'Resolved').length;
     final rate = rows.isEmpty ? 0 : (resolved * 100 / rows.length).round();
     final completed = rows.where((r) => r.status == 'Resolved');
-    final durations = completed.map((r) => r.resolutionMinutes).whereType<int>().toList();
+    final durations = completed
+        .map((r) => r.resolutionMinutes)
+        .whereType<int>()
+        .toList();
     final dated = completed.where((r) => r.completedOnTime != null).toList();
     final onTime = dated.where((r) => r.completedOnTime == true).length;
-    final average = durations.isEmpty ? '—' : formatDuration((durations.reduce((a, b) => a + b) / durations.length).round());
+    final average = durations.isEmpty
+        ? '—'
+        : formatDuration(
+            (durations.reduce((a, b) => a + b) / durations.length).round(),
+          );
     return [
-      heading('Service performance', 'Reports submitted within the selected period.'),
+      heading(
+        'Service performance',
+        'Reports submitted within the selected period.',
+      ),
       Wrap(
         spacing: 8,
         children: [
@@ -340,16 +373,27 @@ class _OperationsViewState extends State<OperationsView>
         ],
       ),
       const SizedBox(height: 16),
-      summary('Resolution rate', rows.isEmpty ? '—' : '$rate%', '$resolved of ${rows.length} reports resolved'),
-      Section('Completion performance', Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Average resolution: $average'),
-          const SizedBox(height: 8),
-          Text(dated.isEmpty ? 'On-time completion: —' : 'On-time completion: ${(onTime * 100 / dated.length).round()}% ($onTime of ${dated.length} dated completions)'),
-          const Text('Based on resolved reports submitted in this period.'),
-        ],
-      )),
+      summary(
+        'Resolution rate',
+        rows.isEmpty ? '—' : '$rate%',
+        '$resolved of ${rows.length} reports resolved',
+      ),
+      Section(
+        'Completion performance',
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Average resolution: $average'),
+            const SizedBox(height: 8),
+            Text(
+              dated.isEmpty
+                  ? 'On-time completion: —'
+                  : 'On-time completion: ${(onTime * 100 / dated.length).round()}% ($onTime of ${dated.length} dated completions)',
+            ),
+            const Text('Based on resolved reports submitted in this period.'),
+          ],
+        ),
+      ),
       breakdown('Current status', countBy(rows, (r) => r.status)),
       const SizedBox(height: 12),
       breakdown('Report categories', countBy(rows, (r) => r.category)),
@@ -357,7 +401,6 @@ class _OperationsViewState extends State<OperationsView>
       breakdown('Campus locations', countBy(rows, (r) => r.location)),
       const SizedBox(height: 12),
       submissionTrend(rows),
-
     ];
   }
 }

@@ -237,8 +237,23 @@ class _EvidenceImageState extends State<EvidenceImage> {
           context: context,
           builder: (context) => Dialog.fullscreen(
             child: Scaffold(
-              appBar: AppBar(title: const Text('Report evidence'), leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context))),
-              body: Center(child: InteractiveViewer(minScale: 1, maxScale: 5, child: Image.network(link, errorBuilder: (_, e, st) => const Text('Image unavailable')))),
+              appBar: AppBar(
+                title: const Text('Report evidence'),
+                leading: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              body: Center(
+                child: InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 5,
+                  child: Image.network(
+                    link,
+                    errorBuilder: (_, e, st) => const Text('Image unavailable'),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -326,11 +341,21 @@ class ActionFooter extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppTheme.border))),
-    child: SafeArea(top: false, child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-    )),
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: AppTheme.border)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
   );
 }
 
@@ -349,12 +374,33 @@ class ReportProgress extends StatelessWidget {
   const ReportProgress(this.status, {super.key});
   final String status;
   @override
-  Widget build(BuildContext context) => Section('Report progress', Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [for (var i = 0; i < statuses.length; i++) Expanded(child: Column(children: [
-      Icon(i <= statuses.indexOf(status) ? Icons.check_circle : Icons.radio_button_unchecked, color: i <= statuses.indexOf(status) ? AppTheme.blue : AppTheme.muted),
-      const SizedBox(height: 6),
-      Text(statuses[i], textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
-    ]))],
-  ));
+  Widget build(BuildContext context) => Section(
+    'Report progress',
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < statuses.length; i++)
+          Expanded(
+            child: Column(
+              children: [
+                Icon(
+                  i <= statuses.indexOf(status)
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
+                  color: i <= statuses.indexOf(status)
+                      ? AppTheme.blue
+                      : AppTheme.muted,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  statuses[i],
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

@@ -22,7 +22,11 @@ void main() {
 
 void completionMetricTests() {
   test('Resolution duration and campus deadline are calculated correctly', () {
-    final report = Report({'created_at': '2026-12-09T15:00:00Z', 'resolved_at': '2026-12-09T16:30:00Z', 'target_date': '2026-12-09'});
+    final report = Report({
+      'created_at': '2026-12-09T15:00:00Z',
+      'resolved_at': '2026-12-09T16:30:00Z',
+      'target_date': '2026-12-09',
+    });
     expect(report.resolutionMinutes, 90);
     expect(report.completedOnTime, isFalse);
     expect(formatDuration(90), '1h 30m');

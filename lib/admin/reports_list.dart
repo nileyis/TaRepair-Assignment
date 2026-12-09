@@ -335,9 +335,7 @@ class _ReportsListState extends State<ReportsList>
         from != null ||
         sort != 'Newest';
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Maintenance reports'),
-      ),
+      appBar: AppBar(title: const Text('Maintenance reports')),
       body: SafeArea(
         child: Column(
           children: [
@@ -433,7 +431,9 @@ class _ReportsListState extends State<ReportsList>
             if (stale) StaleDataNotice(() => reload(preserveRows: true)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Text('${rows.length} loaded${more ? " · more available" : ""} · status counts are campus totals'),
+              child: Text(
+                '${rows.length} loaded${more ? " · more available" : ""} · status counts are campus totals',
+              ),
             ),
             const SizedBox(height: 6),
             const Divider(height: 1, color: AppTheme.border),

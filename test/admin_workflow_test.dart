@@ -236,6 +236,8 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(service.assignments, 1);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     final update = find.text('Update status');
     await tester.tap(update);
