@@ -14,12 +14,14 @@ class AdminDashboard extends StatefulWidget {
     required this.profile,
     required this.onOpenReports,
     this.active = true,
+    this.onOpenTab,
   });
 
   final AdminService service;
   final Data profile;
   final ValueChanged<String> onOpenReports;
   final bool active;
+  final ValueChanged<int>? onOpenTab;
 
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
@@ -203,13 +205,31 @@ class _AdminDashboardState extends State<AdminDashboard>
                   style: theme.labelLarge?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 4),
-                Text('Maintenance overview', style: theme.headlineSmall),
+                Text('Operations centre', style: theme.headlineSmall),
                 const SizedBox(height: 4),
                 Text(
                   'Welcome, ${widget.profile['full_name']}',
                   style: theme.bodyMedium?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 16),
+                if (widget.onOpenTab != null)
+                  Row(
+                    children: [
+                      for (final (index, label, icon) in [
+                        (2, 'Tasks', Icons.checklist_rounded),
+                        (3, 'Teams', Icons.groups_outlined),
+                        (4, 'Insights', Icons.bar_chart_rounded),
+                      ])
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => widget.onOpenTab!(index),
+                            child: Column(
+                              children: [Icon(icon), Text(label)],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 _ResolutionSummary(stats),
                 const SizedBox(height: 12),
                 LayoutBuilder(

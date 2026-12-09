@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../admin/admin_dashboard.dart';
+import '../admin/operations_views.dart';
 import '../admin/reports_list.dart';
 import '../models/report.dart';
 import '../services/admin_service.dart';
@@ -61,6 +62,7 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
               profile: widget.profile,
               active: selectedTab == 0,
               onOpenReports: openReports,
+              onOpenTab: selectTab,
             ),
           ),
           if (reportsOpened)
@@ -75,6 +77,11 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
             )
           else
             const SizedBox.shrink(),
+          for (var index = 2; index < 5; index++)
+            if (selectedTab == index)
+              OperationsView(service: widget.service, mode: index)
+            else
+              const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: DecoratedBox(
@@ -88,12 +95,24 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
             NavigationDestination(
               icon: Icon(Icons.dashboard_outlined),
               selectedIcon: Icon(Icons.dashboard_rounded),
-              label: 'Overview',
+              label: 'Home',
             ),
             NavigationDestination(
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment_rounded),
               label: 'Reports',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.checklist_rounded),
+              label: 'Tasks',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.groups_outlined),
+              label: 'Teams',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.bar_chart_rounded),
+              label: 'Insights',
             ),
           ],
         ),
