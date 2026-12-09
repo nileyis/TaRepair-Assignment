@@ -1,4 +1,3 @@
-
 drop policy if exists tarepair_media_delete on storage.objects;
 drop policy if exists tarepair_media_insert on storage.objects;
 drop policy if exists tarepair_media_read on storage.objects;
