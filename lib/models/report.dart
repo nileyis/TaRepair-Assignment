@@ -1,7 +1,13 @@
 typedef Data = Map<String, dynamic>;
 
 const statuses = ['Pending', 'In Progress', 'Resolved'];
-const categories = ['Electrical', 'Plumbing', 'Facilities', 'Cleaning', 'General Maintenance'];
+const categories = [
+  'Electrical',
+  'Plumbing',
+  'Facilities',
+  'Cleaning',
+  'General Maintenance',
+];
 const priorities = ['Low', 'Medium', 'High', 'Urgent'];
 
 DateTime campusNow() => DateTime.now().toUtc().add(const Duration(hours: 8));
@@ -12,7 +18,10 @@ String displayDate(Object? raw) {
   if (parsed == null) return raw.toString();
   if (raw.toString().length == 10) return dateOnly(parsed);
   final local = parsed.toUtc().add(const Duration(hours: 8));
-  return dateOnly(local) + ' · ' + local.toIso8601String().substring(11, 16) + ' MYT';
+  return dateOnly(local) +
+      ' · ' +
+      local.toIso8601String().substring(11, 16) +
+      ' MYT';
 }
 
 class Report {
@@ -29,10 +38,19 @@ class Report {
   String? get team => data['team_name'] as String?;
   String? get teamId => data['team_id'] as String?;
   bool get overdue => data['overdue'] == true;
-  bool get dueSoon {
-    final due = DateTime.tryParse(data['target_date']?.toString() ?? '');
-    final today = DateTime.parse(dateOnly(campusNow()));
-    return status == 'In Progress' && due != null && !due.isBefore(today) && due.difference(today).inDays <= 3;
+  int? get daysUntilDeadline {
+    if (status != 'In Progress') return null;
+    final date = data['target_date'];
+    if (date == null) return null;
+    final due = DateTime.tryParse('${date}T00:00:00Z');
+    final now = campusNow();
+    return due?.difference(DateTime.utc(now.year, now.month, now.day)).inDays;
   }
+
+  bool get dueSoon {
+    final remaining = daysUntilDeadline;
+    return remaining != null && remaining >= 0 && remaining <= 3;
+  }
+
   String get deadline => displayDate(data['target_date']);
 }

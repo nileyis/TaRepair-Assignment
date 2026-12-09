@@ -3,10 +3,12 @@ description: Campus maintenance administration
 publish_to: none
 version: 1.0.0+1
 environment:
-  sdk: '>=3.8.0 <4.0.0'
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.50.2'
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: 1.13.0
   supabase_flutter: 2.12.4
   image_picker: 1.2.4
 dev_dependencies:
