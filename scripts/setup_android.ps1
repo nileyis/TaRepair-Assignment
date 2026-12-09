@@ -11,9 +11,11 @@ Set-Content pubspec.yaml $originalPubspec -Encoding utf8
 $manifest = 'android/app/src/main/AndroidManifest.xml'
 $content = Get-Content $manifest -Raw
 if ($content -notmatch 'android.permission.INTERNET') {
-  $content = $content -replace '<application', '<uses-permission android:name="android.permission.INTERNET" />' + [Environment]::NewLine + '    <application'
-  Set-Content $manifest $content -Encoding utf8
+  $replacement = '<uses-permission android:name="android.permission.INTERNET" />' + [Environment]::NewLine + '    <application'
+  $content = $content -replace '<application', $replacement
 }
+$content = $content -replace 'android:label="tarepair"', 'android:label="TARepair"'
+Set-Content $manifest $content -Encoding utf8
 if (Test-Path test/widget_test.dart) { Remove-Item test/widget_test.dart }
 flutter pub get
 if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
