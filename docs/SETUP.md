@@ -1,15 +1,17 @@
 # Android setup
 
-Clone the repository. The admin implementation belongs on feature/admin. Open a PowerShell terminal in the cloned directory and run:
+Use Flutter 3.50.2, Java 17 or later, Android SDK Platform 36, Build Tools 36.0.0 and NDK 28.2.13676358. Run the commands from the repository root.
 
-    powershell -ExecutionPolicy Bypass -File scripts/setup_android.ps1
-    dart format lib test
-    flutter analyze
-    flutter test
-    flutter run
+```sh
+flutter doctor -v
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
 
-The setup script generates the Android platform and Gradle wrapper using your installed Flutter SDK. This is required because the authoring environment has no Flutter SDK. The Supabase project URL and publishable client key are configured; no secret keys or passwords are committed.
+The Android project and Gradle wrapper are committed. To launch the admin demo, check out `feature/admin` and open a debug build. Sign in with the designated project administrator using the temporary development form. On `main`, teammates can integrate their authentication and student routes into the shared foundation.
 
-Use your existing authorized administrator account in the debug entry point on feature/admin. Release builds require a real authenticated admin session supplied by the future authentication module. The main branch intentionally contains only shared infrastructure.
+For an APK to install on a development device, run `flutter build apk --debug`. The APK is written to `build/app/outputs/flutter-apk/app-debug.apk`. Distribution requires your own Android signing configuration. The debug sign-in form is compiled out of profile and release builds.
 
-The live database migration has already been applied. Do not rerun the destructive rebuild SQL on a database with new reports.
+The project URL and publishable key default to TARepair's development project. To use a different Supabase project, pass `--dart-define=SUPABASE_URL=...` and `--dart-define=SUPABASE_KEY=...`. Use a publishable client key. Keep private keys, passwords and database exports out of the repository.
