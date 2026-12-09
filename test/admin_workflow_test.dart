@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(NavigationDestination, 'Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Operations centre'), findsOneWidget);
+    expect(find.text('Maintenance overview'), findsOneWidget);
     await tester.tap(find.widgetWithText(NavigationDestination, 'Reports'));
     await tester.pumpAndSettle();
 
@@ -170,12 +170,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final (tab, title) in [
-      ('Teams', 'Maintenance teams'),
-      ('Insights', 'Performance insights'),
+      ('Departments', 'Departments'),
+      ('Analytics', 'Analytics'),
     ]) {
       await tester.tap(find.widgetWithText(NavigationDestination, tab));
       await tester.pumpAndSettle();
-      expect(find.text(title), findsOneWidget);
+      expect(find.widgetWithText(AppBar, title), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
@@ -220,56 +220,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final pageScroll = find
-        .descendant(
-          of: find.byType(ListView),
-          matching: find.byType(Scrollable),
-        )
-        .first;
     final assign = find.text('Assign maintenance');
-    await tester.scrollUntilVisible(
-      assign.hitTestable(),
-      180,
-      scrollable: pageScroll,
-    );
-    await tester.tap(assign);
+    await tester.tap(assign.hitTestable().last);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Electrical · 0 open').last);
+    await tester.tap(find.text('Electrical').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select target completion date'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Review and confirm').hitTestable(),
-      180,
-      scrollable: pageScroll,
-    );
-    await tester.tap(find.text('Review and confirm'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Assign maintenance'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(service.assignments, 1);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     final update = find.text('Update status');
-    await tester.scrollUntilVisible(
-      update.hitTestable(),
-      180,
-      scrollable: pageScroll,
-    );
     await tester.tap(update);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Resolve'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Projector replaced');
-    await tester.scrollUntilVisible(
-      find.text('Review and confirm').hitTestable(),
-      180,
-      scrollable: pageScroll,
-    );
-    await tester.tap(find.text('Review and confirm'));
+    await tester.tap(find.text('Resolve report'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();

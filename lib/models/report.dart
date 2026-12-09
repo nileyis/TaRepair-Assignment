@@ -54,3 +54,26 @@ class Report {
 
   String get deadline => displayDate(data['target_date']);
 }
+
+String formatDuration(int minutes) {
+  if (minutes < 60) return '$minutes min';
+  if (minutes < 1440) return '${minutes ~/ 60}h ${minutes % 60}m';
+  return '${minutes ~/ 1440}d ${(minutes % 1440) ~/ 60}h';
+}
+
+extension ReportCompletion on Report {
+  int? get resolutionMinutes {
+    final start = DateTime.tryParse(data['created_at'].toString());
+    final end = DateTime.tryParse(data['resolved_at'].toString());
+    if (start == null || end == null || end.isBefore(start)) return null;
+    return end.difference(start).inMinutes;
+  }
+
+  bool? get completedOnTime {
+    final end = DateTime.tryParse(data['resolved_at'].toString());
+    final due = data['target_date']?.toString();
+    if (end == null || due == null) return null;
+    return dateOnly(end.toUtc().add(const Duration(hours: 8))).compareTo(due) <=
+        0;
+  }
+}

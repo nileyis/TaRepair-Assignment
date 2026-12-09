@@ -55,7 +55,7 @@ class Section extends StatelessWidget {
     color: Colors.white,
     elevation: 0,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: Color(0xFFE2E8F0)),
     ),
     child: Padding(
@@ -235,11 +235,24 @@ class _EvidenceImageState extends State<EvidenceImage> {
         onTap: () => showDialog<void>(
           useRootNavigator: false,
           context: context,
-          builder: (context) => Dialog(
-            child: InteractiveViewer(
-              child: Image.network(
-                link,
-                errorBuilder: (_, e, st) => const Text('Image unavailable'),
+          builder: (context) => Dialog.fullscreen(
+            child: Scaffold(
+              appBar: AppBar(
+                title: const Text('Report evidence'),
+                leading: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              body: Center(
+                child: InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 5,
+                  child: Image.network(
+                    link,
+                    errorBuilder: (_, e, st) => const Text('Image unavailable'),
+                  ),
+                ),
               ),
             ),
           ),
@@ -322,3 +335,72 @@ Future<bool> confirmAction(
       ),
     ) ??
     false;
+
+class ActionFooter extends StatelessWidget {
+  const ActionFooter({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: AppTheme.border)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
+  );
+}
+
+class StaleDataNotice extends StatelessWidget {
+  const StaleDataNotice(this.retry, {super.key});
+  final VoidCallback retry;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.cloud_off_outlined),
+    title: const Text('Showing previously loaded data'),
+    trailing: TextButton(onPressed: retry, child: const Text('Retry')),
+  );
+}
+
+class ReportProgress extends StatelessWidget {
+  const ReportProgress(this.status, {super.key});
+  final String status;
+  @override
+  Widget build(BuildContext context) => Section(
+    'Report progress',
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < statuses.length; i++)
+          Expanded(
+            child: Column(
+              children: [
+                Icon(
+                  i <= statuses.indexOf(status)
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
+                  color: i <= statuses.indexOf(status)
+                      ? AppTheme.blue
+                      : AppTheme.muted,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  statuses[i],
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}

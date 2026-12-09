@@ -133,136 +133,154 @@ class _UpdateStatusState extends State<UpdateStatus> {
           onChanged: () {
             if (!dirty) setState(() => dirty = true);
           },
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: Column(
             children: [
-              Section(
-                r.reference,
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
                   children: [
-                    Text(
-                      r.title,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    Text((r.team ?? 'Unassigned') + ' · ' + r.deadline),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        StatusBadge(r.status),
-                        if (r.priority != null) StatusBadge(r.priority!),
-                        if (r.overdue) const StatusBadge('Overdue'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Section(
-                'Action',
-                Column(
-                  children: [
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                          value: false,
-                          label: Text('Progress'),
-                          icon: Icon(Icons.update),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          label: Text('Resolve'),
-                          icon: Icon(Icons.check_circle_outline),
-                        ),
-                      ],
-                      selected: {resolve},
-                      onSelectionChanged: saving
-                          ? null
-                          : (v) => setState(() {
-                              resolve = v.first;
-                              dirty = true;
-                              if (!resolve) {
-                                image = null;
-                                preview = null;
-                              }
-                            }),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      resolve
-                          ? 'Mark the issue as completed. This is the final status.'
-                          : 'Record a maintenance update without closing the report.',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: remarks,
-                enabled: !saving,
-                maxLines: 5,
-                maxLength: 1000,
-                decoration: InputDecoration(
-                  labelText: resolve
-                      ? 'Completion remarks'
-                      : 'Progress remarks',
-                ),
-                validator: (v) => (v?.trim().length ?? 0) < 3
-                    ? 'Enter meaningful remarks'
-                    : null,
-              ),
-              if (resolve)
-                Section(
-                  'Completion evidence (optional)',
-                  Column(
-                    children: [
-                      if (preview != null) ...[
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.memory(
-                            preview!,
-                            height: 180,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: saving
-                              ? null
-                              : () => setState(() {
-                                  image = null;
-                                  preview = null;
-                                  dirty = true;
-                                }),
-                          child: const Text('Remove image'),
-                        ),
-                      ],
-                      Wrap(
-                        spacing: 8,
+                    Section(
+                      r.reference,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          OutlinedButton.icon(
-                            onPressed: saving || picking
-                                ? null
-                                : () => pick(ImageSource.camera),
-                            icon: const Icon(Icons.photo_camera_outlined),
-                            label: const Text('Camera'),
+                          Text(
+                            r.title,
+                            style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          OutlinedButton.icon(
-                            onPressed: saving || picking
-                                ? null
-                                : () => pick(ImageSource.gallery),
-                            icon: const Icon(Icons.photo_library_outlined),
-                            label: const Text('Gallery'),
+                          Text((r.team ?? 'Unassigned') + ' · ' + r.deadline),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              StatusBadge(r.status),
+                              if (r.priority != null) StatusBadge(r.priority!),
+                              if (r.overdue) const StatusBadge('Overdue'),
+                            ],
                           ),
                         ],
                       ),
-                      const Text('JPEG, PNG or WebP · Maximum 5 MiB'),
-                    ],
-                  ),
+                    ),
+                    Section(
+                      'Action',
+                      Column(
+                        children: [
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(
+                                value: false,
+                                label: Text('Progress'),
+                                icon: Icon(Icons.update),
+                              ),
+                              ButtonSegment(
+                                value: true,
+                                label: Text('Resolve'),
+                                icon: Icon(Icons.check_circle_outline),
+                              ),
+                            ],
+                            selected: {resolve},
+                            onSelectionChanged: saving
+                                ? null
+                                : (v) => setState(() {
+                                    resolve = v.first;
+                                    dirty = true;
+                                    if (!resolve) {
+                                      image = null;
+                                      preview = null;
+                                    }
+                                  }),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            resolve
+                                ? 'Mark the issue as completed. This is the final status.'
+                                : 'Record a maintenance update without closing the report.',
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: remarks,
+                      enabled: !saving,
+                      maxLines: 5,
+                      maxLength: 1000,
+                      decoration: InputDecoration(
+                        labelText: resolve
+                            ? 'Completion remarks'
+                            : 'Progress remarks',
+                      ),
+                      validator: (v) => (v?.trim().length ?? 0) < 3
+                          ? 'Enter meaningful remarks'
+                          : null,
+                    ),
+                    if (resolve)
+                      Section(
+                        'Completion evidence (optional)',
+                        Column(
+                          children: [
+                            if (preview != null) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.memory(
+                                  preview!,
+                                  height: 180,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: saving
+                                    ? null
+                                    : () => setState(() {
+                                        image = null;
+                                        preview = null;
+                                        dirty = true;
+                                      }),
+                                child: const Text('Remove image'),
+                              ),
+                            ],
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: saving || picking
+                                      ? null
+                                      : () => pick(ImageSource.camera),
+                                  icon: const Icon(Icons.photo_camera_outlined),
+                                  label: const Text('Camera'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: saving || picking
+                                      ? null
+                                      : () => pick(ImageSource.gallery),
+                                  icon: const Icon(
+                                    Icons.photo_library_outlined,
+                                  ),
+                                  label: const Text('Gallery'),
+                                ),
+                              ],
+                            ),
+                            const Text('JPEG, PNG or WebP · Maximum 5 MiB'),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-              FilledButton(
-                onPressed: saving || picking ? null : save,
-                child: Text(saving ? 'Saving...' : 'Review and confirm'),
+              ),
+              ActionFooter(
+                children: [
+                  FilledButton(
+                    onPressed: saving || picking ? null : save,
+                    child: Text(
+                      saving
+                          ? 'Saving...'
+                          : resolve
+                          ? 'Resolve report'
+                          : 'Record progress',
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

@@ -28,6 +28,8 @@ class AdminDashboard extends StatefulWidget {
 class _AdminDashboardState extends State<AdminDashboard>
     with VisibleRefresh<AdminDashboard> {
   late Future<List<dynamic>> dashboard;
+  bool stale = false;
+  DateTime? lastSync;
   AdminService get service => widget.service;
 
   @override
@@ -71,12 +73,15 @@ class _AdminDashboardState extends State<AdminDashboard>
     final previous = dashboard;
     try {
       final result = await next;
-      if (background && mounted && identical(dashboard, previous)) {
+      if (mounted && identical(dashboard, previous)) {
         setState(() {
           dashboard = Future.value(result);
+          stale = false;
+          lastSync = campusNow();
         });
       }
     } catch (_) {
+      if (background && mounted) setState(() => stale = true);
     }
   }
 
@@ -119,11 +124,6 @@ class _AdminDashboardState extends State<AdminDashboard>
         ],
       ),
       actions: [
-        IconButton(
-          tooltip: 'Refresh overview',
-          onPressed: refresh,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
         IconButton(
           tooltip: 'Sign out',
           onPressed: signOut,
@@ -194,12 +194,18 @@ class _AdminDashboardState extends State<AdminDashboard>
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               children: [
+                if (stale) StaleDataNotice(refresh),
+                if (lastSync != null)
+                  Text(
+                    'Updated ${lastSync!.toIso8601String().substring(11, 16)} MYT',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 Text(
                   MaterialLocalizations.of(context).formatFullDate(campusNow()),
                   style: theme.labelLarge?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 4),
-                Text('Operations centre', style: theme.headlineSmall),
+                Text('Maintenance overview', style: theme.headlineSmall),
                 const SizedBox(height: 4),
                 Text(
                   'Welcome, ${widget.profile['full_name']}',
@@ -245,10 +251,13 @@ class _AdminDashboardState extends State<AdminDashboard>
                     ),
                   )
                 else
-                  for (final report in attention.take(6))
+                  for (final report in attention.take(3))
                     ReportCard(report, () => openReport(report)),
                 const SizedBox(height: 16),
-                Section('Recent activity', ActivityList(activity)),
+                Section(
+                  'Recent activity',
+                  ActivityList(activity.take(3).toList()),
+                ),
               ],
             ),
           );
@@ -301,14 +310,18 @@ class _AttentionSummary extends StatelessWidget {
           const SizedBox(height: 18),
           Row(
             children: [
-              Expanded(child: _count(overdue, 'Overdue', Icons.event_busy_outlined)),
+              Expanded(
+                child: _count(overdue, 'Overdue', Icons.event_busy_outlined),
+              ),
               const SizedBox(width: 12),
-              Expanded(child: _count(urgent, 'Urgent', Icons.priority_high_rounded)),
+              Expanded(
+                child: _count(urgent, 'Urgent', Icons.priority_high_rounded),
+              ),
             ],
           ),
           const SizedBox(height: 14),
           const Text(
-            'Review deadlines and coordinate maintenance externally.',
+            'Review urgent issues and missed deadlines.',
             style: TextStyle(color: Color(0xFFDFE8FF), fontSize: 12),
           ),
         ],
@@ -327,7 +340,14 @@ class _AttentionSummary extends StatelessWidget {
       children: [
         Icon(icon, color: const Color(0xFFDFE8FF), size: 20),
         const SizedBox(height: 6),
-        Text('$count', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
+        Text(
+          '$count',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         Text(label, style: const TextStyle(color: Colors.white)),
       ],
     ),
