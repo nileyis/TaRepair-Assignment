@@ -331,7 +331,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                   _scheduleSave();
                 },
                 validator: (value) =>
-                    value == null ? 'Please choose a category' : null,
+                value == null ? 'Please choose a category' : null,
               ),
               const SizedBox(height: 16),
               const _FieldLabel('Location', required: true),
@@ -346,7 +346,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                   _scheduleSave();
                 },
                 validator: (value) =>
-                    value == null ? 'Please choose a block or place' : null,
+                value == null ? 'Please choose a block or place' : null,
               ),
               const SizedBox(height: 8),
               TextFormField(
@@ -364,10 +364,10 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                     onPressed: _locating ? null : _useMyLocation,
                     icon: _locating
                         ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                         : const Icon(Icons.my_location),
                     label: Text(
                       _locating ? 'Finding you...' : 'Use my location (GPS)',
@@ -426,7 +426,6 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                 validator: _validateDescription,
               ),
               const SizedBox(height: 8),
-              const _FieldLabel('Quick Questions'),
               Card(
                 child: Column(
                   children: [
@@ -485,10 +484,10 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                 onPressed: _sending ? null : _submit,
                 icon: _sending
                     ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
                     : const Icon(Icons.send),
                 label: Text(_sending ? 'Sending...' : 'Submit Report'),
               ),
@@ -544,14 +543,14 @@ class _SimilarReports extends StatelessWidget {
         category != null && r.category == category;
 
     final matches =
-        provider.communityReports
-            .where((r) => !r.isResolved && (samePlace(r) || sameCategory(r)))
-            .toList()
-          ..sort((a, b) {
-            final aBoth = samePlace(a) && sameCategory(a) ? 0 : 1;
-            final bBoth = samePlace(b) && sameCategory(b) ? 0 : 1;
-            return aBoth.compareTo(bBoth);
-          });
+    provider.communityReports
+        .where((r) => !r.isResolved && (samePlace(r) || sameCategory(r)))
+        .toList()
+      ..sort((a, b) {
+        final aBoth = samePlace(a) && sameCategory(a) ? 0 : 1;
+        final bBoth = samePlace(b) && sameCategory(b) ? 0 : 1;
+        return aBoth.compareTo(bBoth);
+      });
 
     if (matches.isEmpty) return const SizedBox.shrink();
 
