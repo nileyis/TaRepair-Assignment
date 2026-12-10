@@ -55,19 +55,20 @@ class AuthHeader extends StatelessWidget {
   );
 }
 
-void snack(BuildContext context, String text) => ScaffoldMessenger.of(
-  context,
-).showSnackBar(SnackBar(content: Text(text)));
+void snack(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 // Turns technical errors into short messages for the user
 String friendlyAuthError(Object e) {
   if (e is AuthException) {
     final m = e.message.toLowerCase();
     if (m.contains('invalid login')) return 'Wrong username/email or password.';
-    if (m.contains('already registered') || m.contains('already been registered')) {
+    if (m.contains('already registered') ||
+        m.contains('already been registered')) {
       return 'This email is already registered.';
     }
-    if (m.contains('token') && (m.contains('expired') || m.contains('invalid'))) {
+    if (m.contains('token') &&
+        (m.contains('expired') || m.contains('invalid'))) {
       return 'That code is wrong or has expired.';
     }
     if (m.contains('rate limit')) {

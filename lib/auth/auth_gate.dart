@@ -23,9 +23,8 @@ class _AuthGateState extends State<AuthGate> {
   late StreamSubscription<AuthState> subscription;
   late Future<Map<String, dynamic>?> profile;
 
-  Future<Map<String, dynamic>?> load() => auth.currentProfile().catchError(
-    (Object _) => null,
-  );
+  Future<Map<String, dynamic>?> load() =>
+      auth.currentProfile().catchError((Object _) => null);
 
   @override
   void initState() {
@@ -83,7 +82,11 @@ class _AuthGateState extends State<AuthGate> {
 
 // Temporary screen until the teammate's student module is connected
 class StudentPlaceholder extends StatelessWidget {
-  const StudentPlaceholder({super.key, required this.auth, required this.profile});
+  const StudentPlaceholder({
+    super.key,
+    required this.auth,
+    required this.profile,
+  });
 
   final AuthService auth;
   final Map<String, dynamic> profile;

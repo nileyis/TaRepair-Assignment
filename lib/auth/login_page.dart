@@ -113,8 +113,9 @@ class _LoginPageState extends State<LoginPage> {
             TextFormField(
               controller: identifier,
               autocorrect: false,
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Enter your username or email' : null,
+              validator: (v) => (v ?? '').trim().isEmpty
+                  ? 'Enter your username or email'
+                  : null,
               decoration: const InputDecoration(
                 labelText: 'Username or email',
                 prefixIcon: Icon(Icons.person_outline),
@@ -150,8 +151,9 @@ class _LoginPageState extends State<LoginPage> {
             TextFormField(
               controller: answer,
               keyboardType: TextInputType.number,
-              validator: (v) =>
-                  int.tryParse((v ?? '').trim()) == a + b ? null : 'Wrong answer',
+              validator: (v) => int.tryParse((v ?? '').trim()) == a + b
+                  ? null
+                  : 'Wrong answer',
               decoration: InputDecoration(
                 labelText: 'Security check: $a + $b = ?',
                 prefixIcon: const Icon(Icons.verified_user_outlined),

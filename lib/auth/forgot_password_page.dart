@@ -69,9 +69,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             TextFormField(
               controller: email,
               keyboardType: TextInputType.emailAddress,
-              validator: (v) => (v ?? '').contains('@')
-                  ? null
-                  : 'Enter a valid email',
+              validator: (v) =>
+                  (v ?? '').contains('@') ? null : 'Enter a valid email',
               decoration: const InputDecoration(
                 labelText: 'Email',
                 prefixIcon: Icon(Icons.email_outlined),

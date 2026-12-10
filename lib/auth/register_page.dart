@@ -122,8 +122,12 @@ class _RegisterPageState extends State<RegisterPage> {
               title: 'Registration',
               subtitle: 'Create an account to report and track campus issues.',
             ),
-            field('Full name', Icons.badge_outlined, fullName,
-                (v) => v.isEmpty ? 'Enter your name' : null),
+            field(
+              'Full name',
+              Icons.badge_outlined,
+              fullName,
+              (v) => v.isEmpty ? 'Enter your name' : null,
+            ),
             field('Username', Icons.person_outline, username, (v) {
               return RegExp(r'^[a-zA-Z0-9_.]{3,30}$').hasMatch(v)
                   ? null
@@ -134,22 +138,34 @@ class _RegisterPageState extends State<RegisterPage> {
                   ? null
                   : 'Enter a valid email';
             }, type: TextInputType.emailAddress),
-            field('Student ID (7 digits, optional)', Icons.numbers, studentId,
-                (v) => v.isEmpty || RegExp(r'^[0-9]{7}$').hasMatch(v)
-                    ? null
-                    : 'Student ID must be 7 digits',
-                type: TextInputType.number),
-            field('Password', Icons.lock_outline, password,
-                (v) => v.length < 8 ? 'Use at least 8 characters' : null,
-                secret: true),
+            field(
+              'Student ID (7 digits, optional)',
+              Icons.numbers,
+              studentId,
+              (v) => v.isEmpty || RegExp(r'^[0-9]{7}$').hasMatch(v)
+                  ? null
+                  : 'Student ID must be 7 digits',
+              type: TextInputType.number,
+            ),
+            field(
+              'Password',
+              Icons.lock_outline,
+              password,
+              (v) => v.length < 8 ? 'Use at least 8 characters' : null,
+              secret: true,
+            ),
             LinearProgressIndicator(value: strength / 4),
             Text(
               'Password strength: ${['Very weak', 'Weak', 'Fair', 'Good', 'Strong'][strength]}',
             ),
             const SizedBox(height: 10),
-            field('Confirm password', Icons.lock_reset, confirm,
-                (v) => v != password.text ? 'Passwords do not match' : null,
-                secret: true),
+            field(
+              'Confirm password',
+              Icons.lock_reset,
+              confirm,
+              (v) => v != password.text ? 'Passwords do not match' : null,
+              secret: true,
+            ),
             CheckboxListTile(
               value: agreed,
               controlAffinity: ListTileControlAffinity.leading,
