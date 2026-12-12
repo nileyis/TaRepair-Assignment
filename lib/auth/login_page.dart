@@ -126,7 +126,7 @@ class _LoginPageState extends State<LoginPage> {
               controller: password,
               obscureText: hide,
               validator: (v) =>
-                  (v ?? '').isEmpty ? 'Enter your password' : null,
+              (v ?? '').isEmpty ? 'Enter your password' : null,
               decoration: InputDecoration(
                 labelText: 'Password',
                 prefixIcon: const Icon(Icons.lock_outline),
