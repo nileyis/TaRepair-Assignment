@@ -7,6 +7,7 @@ import '../navigation/admin_workspace.dart';
 import '../services/admin_service.dart';
 import 'auth_service.dart';
 import 'login_page.dart';
+import 'profile.dart';
 
 // Decides what to show: login screen, admin module or student module.
 class AuthGate extends StatefulWidget {
@@ -96,6 +97,14 @@ class StudentPlaceholder extends StatelessWidget {
     appBar: AppBar(
       title: const Text('TARepair'),
       actions: [
+        IconButton(
+          tooltip: 'Profile',
+          onPressed: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(builder: (_) => ProfilePage(auth: auth)),
+          ),
+          icon: const Icon(Icons.account_circle_outlined),
+        ),
         IconButton(
           tooltip: 'Sign out',
           onPressed: auth.signOut,
