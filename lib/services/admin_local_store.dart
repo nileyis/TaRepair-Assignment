@@ -14,9 +14,10 @@ class AdminLocalStore {
 
   Future<Database> _open() async => openDatabase(
     p.join(await getDatabasesPath(), 'tarepair_admin_v1.db'),
-    version: 2,
+    version: 3,
     onUpgrade: (db, old, _) async {
       if (old < 2) await _createExtras(db);
+      if (old < 3) await _createBookmarks(db);
     },
     onCreate: (db, _) async {
       await db.execute(
@@ -30,6 +31,7 @@ class AdminLocalStore {
         'saved_at TEXT NOT NULL, PRIMARY KEY(account, report_id))',
       );
       await _createExtras(db);
+      await _createBookmarks(db);
     },
   );
 
@@ -42,6 +44,40 @@ class AdminLocalStore {
       'report_version TEXT NOT NULL, resolve INTEGER NOT NULL, saved_at TEXT NOT NULL, '
       'PRIMARY KEY(account, report_id))',
     );
+  }
+
+  static Future<void> _createBookmarks(Database db) async {
+    await db.execute(
+      'CREATE TABLE bookmarks (account TEXT NOT NULL, report_id TEXT NOT NULL, '
+      'saved_at TEXT NOT NULL, PRIMARY KEY(account, report_id))',
+    );
+  }
+
+  Future<Set<String>> bookmarks(String account) async {
+    final db = await _db;
+    await db.delete(
+      'bookmarks',
+      where: 'account = ? AND saved_at < ?',
+      whereArgs: [
+        account,
+        DateTime.now().toUtc().subtract(const Duration(days: 30)).toIso8601String(),
+      ],
+    );
+    final rows = await db.query('bookmarks', where: 'account = ?', whereArgs: [account]);
+    return rows.map((row) => row['report_id'] as String).toSet();
+  }
+
+  Future<void> setBookmark(String account, String id, bool marked) async {
+    final db = await _db;
+    if (!marked) {
+      await db.delete('bookmarks', where: 'account = ? AND report_id = ?', whereArgs: [account, id]);
+      return;
+    }
+    await db.insert('bookmarks', {
+      'account': account,
+      'report_id': id,
+      'saved_at': DateTime.now().toUtc().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> savePreferences(String account, Data values) async {
@@ -168,7 +204,7 @@ class AdminLocalStore {
   Future<void> clear(String account) async {
     final db = await _db;
     await db.transaction((txn) async {
-      for (final table in ['snapshots', 'assignment_drafts', 'admin_preferences', 'status_drafts']) {
+      for (final table in ['snapshots', 'assignment_drafts', 'admin_preferences', 'status_drafts', 'bookmarks']) {
         await txn.delete(table, where: 'account = ?', whereArgs: [account]);
       }
     });
