@@ -426,7 +426,6 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                 validator: _validateDescription,
               ),
               const SizedBox(height: 8),
-              const _FieldLabel('Quick Questions'),
               Card(
                 child: Column(
                   children: [
