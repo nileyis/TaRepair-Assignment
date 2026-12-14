@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../models/report.dart';
 import '../services/admin_service.dart';
+import '../services/admin_local_store.dart';
 import '../widgets/admin_widgets.dart';
 
 class UpdateStatus extends StatefulWidget {
@@ -25,6 +26,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
       allowExit = false,
       picking = false;
   bool scopeChecked = false, outcomeChecked = false, locating = false;
+  bool draftBusy = false;
   String? proximityNote;
   XFile? image;
   Uint8List? preview;
@@ -142,8 +144,45 @@ class _UpdateStatusState extends State<UpdateStatus> {
     ].join('\n');
   }
 
+  Future<void> localDraft(bool restore) async {
+    final account = widget.service.client.auth.currentUser?.id;
+    if (account == null || draftBusy || saving || picking || locating) return;
+    setState(() => draftBusy = true);
+    try {
+      if (restore) {
+        final value = await AdminLocalStore.instance.statusDraft(account, r);
+        if (!mounted || widget.service.client.auth.currentUser?.id != account) return;
+        if (value == null) {
+          feedback(context, 'No matching draft. Older versions expire.');
+          return;
+        }
+        setState(() {
+          resolve = value;
+          scopeChecked = false;
+          outcomeChecked = false;
+          proximityNote = null;
+          image = null;
+          preview = null;
+          dirty = true;
+        });
+        feedback(context, 'Status selection restored. Verify the work and enter remarks again.');
+      } else {
+        await AdminLocalStore.instance.saveStatusDraft(account, r, resolve);
+        if (widget.service.client.auth.currentUser?.id != account) {
+          await AdminLocalStore.instance.clear(account);
+          return;
+        }
+        if (mounted) feedback(context, 'Status selection saved locally.');
+      }
+    } catch (_) {
+      if (mounted) feedback(context, 'Unable to access the local draft.');
+    } finally {
+      if (mounted) setState(() => draftBusy = false);
+    }
+  }
+
   Future<void> leave() async {
-    if (saving || picking || locating) return;
+    if (saving || picking || locating || draftBusy) return;
     if (!dirty ||
         await confirmAction(
           context,
@@ -160,7 +199,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
   }
 
   Future<void> save() async {
-    if (saving || picking || locating || !form.currentState!.validate()) {
+    if (saving || picking || locating || draftBusy || !form.currentState!.validate()) {
       return;
     }
     if (resolve && (!scopeChecked || !outcomeChecked)) {
@@ -190,6 +229,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
       return;
     if (!mounted) return;
     setState(() => saving = true);
+    final account = widget.service.client.auth.currentUser?.id;
     try {
       await widget.service.update(
         r,
@@ -197,6 +237,11 @@ class _UpdateStatusState extends State<UpdateStatus> {
         submittedRemarks,
         resolve ? image : null,
       );
+      if (account != null) {
+        try {
+          await AdminLocalStore.instance.removeStatusDraft(account, r.id);
+        } catch (_) {}
+      }
       if (!mounted) return;
       feedback(context, resolve ? 'Report resolved.' : 'Progress recorded.');
       setState(() => allowExit = true);
@@ -212,7 +257,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: allowExit || (!dirty && !saving && !picking && !locating),
+    canPop: allowExit || (!dirty && !saving && !picking && !locating && !draftBusy),
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop) leave();
     },
@@ -247,6 +292,22 @@ class _UpdateStatusState extends State<UpdateStatus> {
                               StatusBadge(r.status),
                               if (r.priority != null) StatusBadge(r.priority!),
                               if (r.overdue) const StatusBadge('Overdue'),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Section(
+                      'Local status draft',
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Only the status selection is saved; remarks, GPS, photos and confirmations are not persisted.'),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton(onPressed: saving || draftBusy || picking || locating ? null : () => localDraft(false), child: const Text('Save selection')),
+                              TextButton(onPressed: saving || draftBusy || picking || locating ? null : () => localDraft(true), child: const Text('Restore selection')),
                             ],
                           ),
                         ],
@@ -432,7 +493,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
               ActionFooter(
                 children: [
                   FilledButton(
-                    onPressed: saving || picking || locating ? null : save,
+                    onPressed: saving || picking || locating || draftBusy ? null : save,
                     child: Text(
                       saving
                           ? 'Saving...'
