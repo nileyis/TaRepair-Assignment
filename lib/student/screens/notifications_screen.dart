@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +12,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   late Future<List<Map<String, dynamic>>> _notifications;
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -82,14 +84,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (mounted) _reload();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      _messengerKey.currentState?.showSnackBar(
         SnackBar(content: Text('Could not update notification: $error')),
       );
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Localizations.override(
+    context: context,
+    delegates: const [DefaultMaterialLocalizations.delegate],
+    child: ScaffoldMessenger(key: _messengerKey, child: _buildPage()),
+  );
+
+  Widget _buildPage() => Scaffold(
     appBar: AppBar(
       title: const Text('Notifications'),
       actions: [

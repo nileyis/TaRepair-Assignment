@@ -12,10 +12,7 @@ class StudentSettingsScreen extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Notifications',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+        Text('Notifications', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
         const Text('Choose which updates you would like to receive.'),
         const SizedBox(height: 16),

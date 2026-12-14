@@ -141,15 +141,15 @@ class _ProfilePageState extends State<ProfilePage> {
     appBar: widget.embedded
         ? null
         : AppBar(
-      title: const Text('Profile'),
-      actions: [
-        IconButton(
-          tooltip: 'Sign out',
-          onPressed: signOut,
-          icon: const Icon(Icons.logout_rounded),
-        ),
-      ],
-    ),
+            title: const Text('Profile'),
+            actions: [
+              IconButton(
+                tooltip: 'Sign out',
+                onPressed: signOut,
+                icon: const Icon(Icons.logout_rounded),
+              ),
+            ],
+          ),
     body: SafeArea(
       child: FutureBuilder<Map<String, dynamic>?>(
         future: profile,
@@ -196,10 +196,10 @@ class _ProfilePageState extends State<ProfilePage> {
                           : NetworkImage(photo),
                       child: photo.isEmpty
                           ? const Icon(
-                        Icons.person,
-                        size: 48,
-                        color: AppTheme.navy,
-                      )
+                              Icons.person,
+                              size: 48,
+                              color: AppTheme.navy,
+                            )
                           : null,
                     ),
                     const SizedBox(height: 12),
@@ -446,19 +446,19 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       await widget.auth.client
           .from('profiles')
           .update({
-        'full_name': fullName.text.trim(),
-        'username': name,
-        'student_id': studentId.text.trim().isEmpty
-            ? null
-            : studentId.text.trim(),
-        'faculty': faculty,
-        'phone': phone.text.trim(),
-        'address': address.text.trim(),
-        'birthday': birthday == null
-            ? null
-            : '${birthday!.year}-${_two(birthday!.month)}-${_two(birthday!.day)}',
-        'photo_url': photoUrl.isEmpty ? null : photoUrl,
-      })
+            'full_name': fullName.text.trim(),
+            'username': name,
+            'student_id': studentId.text.trim().isEmpty
+                ? null
+                : studentId.text.trim(),
+            'faculty': faculty,
+            'phone': phone.text.trim(),
+            'address': address.text.trim(),
+            'birthday': birthday == null
+                ? null
+                : '${birthday!.year}-${_two(birthday!.month)}-${_two(birthday!.day)}',
+            'photo_url': photoUrl.isEmpty ? null : photoUrl,
+          })
           .eq('id', widget.auth.client.auth.currentUser!.id)
           .timeout(AuthService.timeout);
       if (!mounted) return;
@@ -474,21 +474,22 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         );
       }
     } catch (e) {
-      if (mounted) snack(context, e is StateError ? e.message : friendlyAuthError(e));
+      if (mounted)
+        snack(context, e is StateError ? e.message : friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   Widget field(
-      String label,
-      IconData icon,
-      TextEditingController controller,
-      String? Function(String) check, {
-        TextInputType? type,
-        int maxLines = 1,
-        int? maxLength,
-      }) => Padding(
+    String label,
+    IconData icon,
+    TextEditingController controller,
+    String? Function(String) check, {
+    TextInputType? type,
+    int maxLines = 1,
+    int? maxLength,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: TextFormField(
       controller: controller,
@@ -539,13 +540,13 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 'Full name',
                 Icons.badge_outlined,
                 fullName,
-                    (v) => v.isEmpty ? 'Enter your name' : null,
+                (v) => v.isEmpty ? 'Enter your name' : null,
               ),
               field(
                 'Username',
                 Icons.alternate_email,
                 username,
-                    (v) => RegExp(r'^[a-zA-Z0-9_.]{3,30}$').hasMatch(v)
+                (v) => RegExp(r'^[a-zA-Z0-9_.]{3,30}$').hasMatch(v)
                     ? null
                     : '3-30 letters, numbers, _ or .',
               ),
@@ -553,7 +554,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 isAdmin ? 'Staff ID (7 digits)' : 'Student ID (7 digits)',
                 Icons.numbers,
                 studentId,
-                    (v) => v.isEmpty || RegExp(r'^[0-9]{7}$').hasMatch(v)
+                (v) => v.isEmpty || RegExp(r'^[0-9]{7}$').hasMatch(v)
                     ? null
                     : 'ID must be 7 digits',
                 type: TextInputType.number,
@@ -578,7 +579,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 'Phone',
                 Icons.phone_outlined,
                 phone,
-                    (v) => v.isEmpty || RegExp(r'^\+?[0-9 -]{8,15}$').hasMatch(v)
+                (v) => v.isEmpty || RegExp(r'^\+?[0-9 -]{8,15}$').hasMatch(v)
                     ? null
                     : 'Enter 8-15 digits',
                 type: TextInputType.phone,
@@ -587,9 +588,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 onPressed: pickBirthday,
                 icon: const Icon(Icons.cake_outlined),
                 label: Text(
-                  birthday == null
-                      ? 'Select date of birth'
-                      : _date(birthday!),
+                  birthday == null ? 'Select date of birth' : _date(birthday!),
                 ),
               ),
               const SizedBox(height: 10),
@@ -597,7 +596,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 'Address',
                 Icons.home_outlined,
                 address,
-                    (v) => null,
+                (v) => null,
                 maxLines: 3,
                 maxLength: 300,
               ),
@@ -666,7 +665,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               controller: password,
               obscureText: true,
               validator: (v) =>
-              (v ?? '').length < 8 ? 'Use at least 8 characters' : null,
+                  (v ?? '').length < 8 ? 'Use at least 8 characters' : null,
               decoration: const InputDecoration(
                 labelText: 'New password',
                 prefixIcon: Icon(Icons.lock_outline),
@@ -677,7 +676,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               controller: confirm,
               obscureText: true,
               validator: (v) =>
-              v != password.text ? 'Passwords do not match' : null,
+                  v != password.text ? 'Passwords do not match' : null,
               decoration: const InputDecoration(
                 labelText: 'Confirm new password',
                 prefixIcon: Icon(Icons.lock_reset),
@@ -704,8 +703,14 @@ class CompletionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fields = [
-      p['full_name'], p['username'], p['student_id'], p['faculty'],
-      p['phone'], p['birthday'], p['address'], p['photo_url'],
+      p['full_name'],
+      p['username'],
+      p['student_id'],
+      p['faculty'],
+      p['phone'],
+      p['birthday'],
+      p['address'],
+      p['photo_url'],
     ];
     final done = fields
         .where((v) => v != null && v.toString().isNotEmpty)
@@ -755,7 +760,10 @@ class SecurityCard extends StatelessWidget {
           return Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.shield_outlined, color: AppTheme.blue),
+                leading: const Icon(
+                  Icons.shield_outlined,
+                  color: AppTheme.blue,
+                ),
                 title: const Text('Account security'),
                 subtitle: Text(
                   verified ? 'Email verified' : 'Email not verified yet',
@@ -765,13 +773,17 @@ class SecurityCard extends StatelessWidget {
                 dense: true,
                 leading: const Icon(Icons.event_outlined),
                 title: const Text('Member since'),
-                trailing: Text(created == null ? '—' : _date(created.toLocal())),
+                trailing: Text(
+                  created == null ? '—' : _date(created.toLocal()),
+                ),
               ),
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.password_outlined),
                 title: const Text('Last password change'),
-                trailing: Text(changed == null ? '—' : _date(changed.toLocal())),
+                trailing: Text(
+                  changed == null ? '—' : _date(changed.toLocal()),
+                ),
               ),
             ],
           );
@@ -827,9 +839,10 @@ class _PreferencesCardState extends State<PreferencesCard> {
     final old = values[key]!;
     setState(() => values[key] = value);
     try {
-      await widget.auth.client
-          .from('user_preferences')
-          .upsert({'user_id': uid, key: value}, onConflict: 'user_id');
+      await widget.auth.client.from('user_preferences').upsert({
+        'user_id': uid,
+        key: value,
+      }, onConflict: 'user_id');
     } catch (e) {
       if (!mounted) return;
       setState(() => values[key] = old);

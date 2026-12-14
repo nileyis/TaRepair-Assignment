@@ -27,10 +27,8 @@ Widget _buildStudentShell() {
   );
 }
 
-Finder _tab(String label) => find.descendant(
-  of: find.byType(NavigationBar),
-  matching: find.text(label),
-);
+Finder _tab(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
 
 void main() {
   setUpAll(() async {
@@ -67,9 +65,7 @@ void main() {
     expect(find.text('Report an Issue'), findsOneWidget);
   });
 
-  testWidgets('student can open notifications and settings', (
-    tester,
-  ) async {
+  testWidgets('student can open notifications and settings', (tester) async {
     await tester.pumpWidget(_buildStudentShell());
     await tester.pumpAndSettle();
 

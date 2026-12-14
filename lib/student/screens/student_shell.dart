@@ -140,18 +140,14 @@ class _StudentShellState extends State<StudentShell> {
             icon: Badge(
               isLabelVisible: _unreadNotifications > 0,
               label: Text(
-                _unreadNotifications > 99
-                    ? '99+'
-                    : '$_unreadNotifications',
+                _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
               ),
               child: Icon(Icons.notifications_none),
             ),
             selectedIcon: Badge(
               isLabelVisible: _unreadNotifications > 0,
               label: Text(
-                _unreadNotifications > 99
-                    ? '99+'
-                    : '$_unreadNotifications',
+                _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
               ),
               child: Icon(Icons.notifications),
             ),
