@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:tarepair/auth/auth_service.dart';
+import 'package:tarepair/auth/profile.dart';
 
 import '../admin/admin_dashboard.dart';
 import '../admin/operations_views.dart';
@@ -26,6 +28,7 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
   bool reportsOpened = false;
   String reportStatus = 'All';
   int filterRequest = 0;
+  final _auth = AuthService();
 
   void selectTab(int index) {
     if (selectedTab == index) return;
@@ -85,6 +88,10 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
                 active: selectedTab == index,
               ),
             ),
+          TickerMode(
+            enabled: selectedTab == 4,
+            child: ProfilePage(auth: _auth),
+          ),
         ],
       ),
       bottomNavigationBar: DecoratedBox(
@@ -112,6 +119,11 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
             NavigationDestination(
               icon: Icon(Icons.bar_chart_rounded),
               label: 'Analytics',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profile',
             ),
           ],
         ),
