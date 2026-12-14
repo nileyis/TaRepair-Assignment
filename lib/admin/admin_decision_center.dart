@@ -229,6 +229,28 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
               const SizedBox(height: 12),
               _SummaryCard(summary: summary),
             ],
+            if (offline != null) ...[
+              const SizedBox(height: 16),
+              Section(
+                'Offline triage snapshot',
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Read-only cached references. Titles, locations, photos and reporter details are excluded.'),
+                    for (final raw in (offline['report_summaries'] as List? ?? const []))
+                      if (raw is Map)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('${raw['reference']}'),
+                          subtitle: Text('${raw['category']} · ${raw['status']}'),
+                          trailing: StatusBadge('${raw['recommended_priority']}'),
+                        ),
+                    if ((offline['report_summaries'] as List? ?? const []).isEmpty)
+                      const Text('No cached open-report summaries.'),
+                  ],
+                ),
+              ),
+            ],
             if (data != null) ...[
               const SizedBox(height: 16),
               Section(
