@@ -47,6 +47,9 @@ class _ReportsListState extends State<ReportsList>
   bool preferencesBusy = false;
   bool selecting = false;
   final selectedIds = <String>{};
+  Set<String> bookmarked = {};
+  bool bookmarkOnly = false;
+  bool bookmarkBusy = false;
   AdminService get service => widget.service;
   ReportFilter get filter => ReportFilter(
     status: status,
@@ -65,6 +68,7 @@ class _ReportsListState extends State<ReportsList>
     super.initState();
     status = widget.initialStatus;
     reload();
+    unawaited(loadBookmarks());
   }
 
   @override
@@ -170,6 +174,46 @@ class _ReportsListState extends State<ReportsList>
         setState(() => busy = false);
         feedback(context, 'Unable to load more reports.');
       }
+    }
+  }
+
+  Future<void> loadBookmarks() async {
+    final account = service.client.auth.currentUser?.id;
+    if (account == null) return;
+    try {
+      final ids = await AdminLocalStore.instance.bookmarks(account);
+      if (mounted && service.client.auth.currentUser?.id == account) {
+        setState(() => bookmarked = ids);
+      }
+    } catch (_) {
+      if (mounted) feedback(context, 'Local bookmarks unavailable.');
+    }
+  }
+
+  Future<void> toggleBookmark(Report report) async {
+    final account = service.client.auth.currentUser?.id;
+    if (account == null || bookmarkBusy) return;
+    setState(() => bookmarkBusy = true);
+    try {
+      final marked = !bookmarked.contains(report.id);
+      await AdminLocalStore.instance.setBookmark(account, report.id, marked);
+      if (service.client.auth.currentUser?.id != account) {
+        await AdminLocalStore.instance.clear(account);
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          if (marked) {
+            bookmarked.add(report.id);
+          } else {
+            bookmarked.remove(report.id);
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) feedback(context, 'Unable to update bookmark.');
+    } finally {
+      if (mounted) setState(() => bookmarkBusy = false);
     }
   }
 
@@ -430,6 +474,7 @@ class _ReportsListState extends State<ReportsList>
         urgent ||
         from != null ||
         sort != 'Newest';
+    final shown = bookmarkOnly ? rows.where((r) => bookmarked.contains(r.id)).toList() : rows;
     return Scaffold(
       appBar: AppBar(
         title: Text(selecting ? 'Select pending reports' : 'Maintenance reports'),
@@ -440,6 +485,8 @@ class _ReportsListState extends State<ReportsList>
                 unawaited(saveFilters());
               } else if (value == 'restore') {
                 unawaited(restoreFilters());
+              } else if (value == 'bookmarks') {
+                setState(() => bookmarkOnly = !bookmarkOnly);
               } else {
                 setState(() {
                   selecting = !selecting;
@@ -457,6 +504,10 @@ class _ReportsListState extends State<ReportsList>
                 value: 'restore',
                 enabled: !preferencesBusy,
                 child: const Text('Restore saved filters'),
+              ),
+              PopupMenuItem(
+                value: 'bookmarks',
+                child: Text(bookmarkOnly ? 'Show all loaded reports' : 'Show bookmarked reports'),
               ),
               PopupMenuItem(
                 value: 'bulk',
@@ -571,7 +622,7 @@ class _ReportsListState extends State<ReportsList>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Text(
-                '${rows.length} loaded${more ? " · more available" : ""} · status counts are campus totals',
+                '${shown.length} shown / ${rows.length} loaded${more ? " · more available" : ""} · status counts are campus totals',
               ),
             ),
             const SizedBox(height: 6),
@@ -587,11 +638,11 @@ class _ReportsListState extends State<ReportsList>
                         primary: false,
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(16),
-                        itemCount: rows.isEmpty
-                            ? 1
-                            : rows.length + (busy || more ? 1 : 0),
+                        itemCount: shown.isEmpty
+                            ? 1 + (more && !busy ? 1 : 0)
+                            : shown.length + (busy || more ? 1 : 0),
                         itemBuilder: (context, i) {
-                          if (rows.isEmpty) {
+                          if (shown.isEmpty && i == 0) {
                             return const Padding(
                               padding: EdgeInsets.symmetric(vertical: 52),
                               child: Column(
@@ -603,8 +654,8 @@ class _ReportsListState extends State<ReportsList>
                               ),
                             );
                           }
-                          if (i < rows.length) {
-                            final report = rows[i];
+                          if (i < shown.length) {
+                            final report = shown[i];
                             if (selecting) {
                               return CheckboxListTile(
                                 value: selectedIds.contains(report.id),
@@ -621,7 +672,17 @@ class _ReportsListState extends State<ReportsList>
                                       }),
                               );
                             }
-                            return ReportCard(report, () => detail(report));
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: ReportCard(report, () => detail(report))),
+                                IconButton(
+                                  tooltip: bookmarked.contains(report.id) ? 'Remove bookmark' : 'Bookmark report',
+                                  onPressed: bookmarkBusy ? null : () => toggleBookmark(report),
+                                  icon: Icon(bookmarked.contains(report.id) ? Icons.bookmark : Icons.bookmark_border),
+                                ),
+                              ],
+                            );
                           }
                           return Padding(
                             padding: const EdgeInsets.all(12),
