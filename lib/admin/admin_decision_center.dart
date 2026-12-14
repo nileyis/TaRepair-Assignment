@@ -3,6 +3,9 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/report.dart';
@@ -11,6 +14,7 @@ import '../services/admin_decision_rules.dart';
 import '../services/admin_decision_service.dart';
 import '../services/admin_local_store.dart';
 import '../services/admin_service.dart';
+import '../services/admin_summary_export.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_widgets.dart';
 import 'report_details.dart';
@@ -32,6 +36,11 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
   String? error;
   String priority = 'All';
   String category = 'All';
+  String status = 'Open';
+  bool showBasemap = false;
+  bool exporting = false;
+  bool? connected;
+  StreamSubscription<List<ConnectivityResult>>? connection;
   late final String account;
 
   @override
@@ -41,7 +50,28 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
   void initState() {
     super.initState();
     account = widget.service.client.auth.currentUser?.id ?? '';
+    connection = Connectivity().onConnectivityChanged.listen(
+      updateConnection,
+      onError: (Object _) {},
+    );
+    unawaited(Connectivity().checkConnectivity().then(updateConnection).catchError((Object _) {}));
     unawaited(refreshVisibleData());
+  }
+
+  void updateConnection(List<ConnectivityResult> results) {
+    if (!mounted) return;
+    final online = results.any((value) => value != ConnectivityResult.none);
+    final reconnected = connected == false && online;
+    setState(() => connected = online);
+    if (reconnected && ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(refreshVisibleData());
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(connection?.cancel());
+    super.dispose();
   }
 
   bool get sameAccount =>
@@ -72,6 +102,7 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
     } catch (e) {
       Data? offline;
       final networkError =
+          connected == false ||
           e is SocketException ||
           e is TimeoutException ||
           e.runtimeType.toString() == 'ClientException';
@@ -112,6 +143,22 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
     if (mounted) feedback(context, 'Aggregate CSV copied. No student data.');
   }
 
+  Future<void> shareSummary(DecisionSnapshot data, bool pdf) async {
+    if (!sameAccount || exporting) return;
+    setState(() => exporting = true);
+    try {
+      await AdminSummaryExport.share(
+        counts: data.categoryCounts,
+        fetchedAt: data.fetchedAt,
+        pdf: pdf,
+      );
+    } catch (_) {
+      if (mounted) feedback(context, 'Unable to prepare or share the export.');
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = sameAccount ? snapshot : null;
@@ -125,6 +172,10 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
               (category == 'All' || item.report.category == category),
         )
         .toList();
+    final mapItems = (data?.rows ?? <DecisionReport>[]).where((item) =>
+        (status == 'All' || (status == 'Open' && item.report.status != 'Resolved') || item.report.status == status) &&
+        (priority == 'All' || item.triage.priority == priority) &&
+        (category == 'All' || item.report.category == category)).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -153,6 +204,8 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
               'within 90 days. Decisions remain with the administrator.',
             ),
             const SizedBox(height: 12),
+            if (connected != null)
+              Text(connected! ? 'Network available · server checked on refresh' : 'No network connection'),
             if (loading) const LinearProgressIndicator(),
             if (error != null) ...[
               const SizedBox(height: 8),
@@ -227,9 +280,34 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
               const SizedBox(height: 16),
               Section(
                 'Campus GPS overview',
-                _LocationPlot(
-                  items: filtered,
-                  onOpen: openReport,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Map follows the priority and category filters above.'),
+                    DropdownButton<String>(
+                      value: status,
+                      isExpanded: true,
+                      items: [
+                        for (final value in ['Open', 'All', ...statuses])
+                          DropdownMenuItem(value: value, child: Text(value)),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) setState(() => status = value);
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Online geographic basemap'),
+                      subtitle: const Text('Requests map-area tiles from OpenStreetMap. Report content stays on-device.'),
+                      value: showBasemap,
+                      onChanged: (value) => setState(() => showBasemap = value),
+                    ),
+                    _LocationPlot(
+                      items: mapItems,
+                      onOpen: openReport,
+                      showBasemap: showBasemap,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
@@ -277,6 +355,21 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                       onPressed: () => copySummary(data),
                       icon: const Icon(Icons.copy_outlined),
                       label: const Text('Copy category CSV'),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: exporting ? null : () => shareSummary(data, false),
+                          icon: const Icon(Icons.share_outlined),
+                          label: const Text('Share CSV'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: exporting ? null : () => shareSummary(data, true),
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                          label: const Text('Share PDF'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -371,9 +464,40 @@ class _TriageTile extends StatelessWidget {
 }
 
 class _LocationPlot extends StatelessWidget {
-  const _LocationPlot({required this.items, required this.onOpen});
+  const _LocationPlot({required this.items, required this.onOpen, required this.showBasemap});
+  final bool showBasemap;
   final List<DecisionReport> items;
   final ValueChanged<Report> onOpen;
+
+  Color markerColor(List<DecisionReport> group) {
+    if (group.any((item) => item.triage.priority == 'Urgent')) return const Color(0xFFB91C1C);
+    if (group.any((item) => item.triage.priority == 'High')) return const Color(0xFFB45309);
+    if (group.any((item) => item.triage.priority == 'Medium')) return AppTheme.blue;
+    return const Color(0xFF176C53);
+  }
+
+  void showGroup(BuildContext context, List<DecisionReport> group) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final item in group)
+              ListTile(
+                title: Text(item.report.reference),
+                subtitle: Text(item.report.location),
+                trailing: StatusBadge(item.triage.priority),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  onOpen(item.report);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -400,7 +524,43 @@ class _LocationPlot extends StatelessWidget {
           'on an approximate 55 m grid. Not a navigation map.',
         ),
         const SizedBox(height: 12),
-        if (groups.isNotEmpty)
+        const Text('Highest recommendation per cluster: red urgent, amber high, blue medium, green low.'),
+        if (groups.isNotEmpty && showBasemap)
+          SizedBox(
+            height: 300,
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: LatLng(groups.keys.first.$1 / 2000, groups.keys.first.$2 / 2000),
+                initialZoom: 15,
+                maxZoom: 19,
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'my.edu.tarepair',
+                  maxNativeZoom: 19,
+                ),
+                MarkerLayer(markers: [
+                  for (final entry in groups.entries)
+                    Marker(
+                      point: LatLng(entry.key.$1 / 2000, entry.key.$2 / 2000),
+                      width: 38,
+                      height: 38,
+                      child: InkWell(
+                        onTap: () => showGroup(context, entry.value),
+                        child: CircleAvatar(
+                          backgroundColor: markerColor(entry.value),
+                          foregroundColor: Colors.white,
+                          child: Text('${entry.value.length}'),
+                        ),
+                      ),
+                    ),
+                ]),
+                const SimpleAttributionWidget(source: Text('© OpenStreetMap contributors')),
+              ],
+            ),
+          )
+        else if (groups.isNotEmpty)
           LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
@@ -459,11 +619,7 @@ class _LocationPlot extends StatelessWidget {
                             ),
                             child: CircleAvatar(
                               radius: 17,
-                              backgroundColor: entry.value.any(
-                                (item) => item.triage.priority == 'Urgent',
-                              )
-                                  ? Colors.red.shade800
-                                  : AppTheme.blue,
+                              backgroundColor: markerColor(entry.value),
                               foregroundColor: Colors.white,
                               child: Text('${entry.value.length}'),
                             ),
