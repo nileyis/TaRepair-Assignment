@@ -23,7 +23,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
   final form = GlobalKey<FormState>();
   late final TextEditingController remarks, reason;
   late Future<List<Data>> teams;
-  late Future<TriageResult> assessment;
+  late Future<TriageResult?> assessment;
   bool draftBusy = false;
   String? team;
   late String priority;
@@ -41,7 +41,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
     );
     reason = TextEditingController();
     teams = widget.service.teams();
-    assessment = AdminDecisionService(widget.service).assess(r);
+    assessment = loadAssessment();
   }
 
   @override
@@ -49,6 +49,14 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
     remarks.dispose();
     reason.dispose();
     super.dispose();
+  }
+
+  Future<TriageResult?> loadAssessment() async {
+    try {
+      return await AdminDecisionService(widget.service).assess(r);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> saveDraft() async {
@@ -232,7 +240,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                             ],
                           ),
                         ),
-                        FutureBuilder<TriageResult>(
+                        FutureBuilder<TriageResult?>(
                           future: assessment,
                           builder: (context, result) {
                             if (result.connectionState != ConnectionState.done) {
@@ -242,9 +250,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                             if (suggestion == null) {
                               return TextButton(
                                 onPressed: () => setState(() {
-                                  assessment = AdminDecisionService(
-                                    widget.service,
-                                  ).assess(r);
+                                  assessment = loadAssessment();
                                 }),
                                 child: const Text('Retry priority assessment'),
                               );
