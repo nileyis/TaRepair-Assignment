@@ -5,6 +5,7 @@ import '../navigation/visible_refresh.dart';
 import '../services/admin_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_widgets.dart';
+import 'admin_decision_center.dart';
 import 'report_details.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -125,6 +126,15 @@ class _AdminDashboardState extends State<AdminDashboard>
       ),
       actions: [
         IconButton(
+          tooltip: 'Decision centre',
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => AdminDecisionCenter(service: service),
+            ),
+          ),
+          icon: const Icon(Icons.insights_outlined),
+        ),
+        IconButton(
           tooltip: 'Sign out',
           onPressed: signOut,
           icon: const Icon(Icons.logout_rounded),
@@ -212,6 +222,22 @@ class _AdminDashboardState extends State<AdminDashboard>
                   style: theme.bodyMedium?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 16),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.insights_outlined),
+                    title: const Text('Maintenance decision centre'),
+                    subtitle: const Text(
+                      'Smart triage, department suggestions and GPS hotspots',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => AdminDecisionCenter(service: service),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 _AttentionSummary(stats),
                 const SizedBox(height: 12),
                 LayoutBuilder(
