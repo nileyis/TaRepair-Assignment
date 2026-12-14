@@ -22,6 +22,8 @@ class AssignMaintenance extends StatefulWidget {
 class _AssignMaintenanceState extends State<AssignMaintenance> {
   final form = GlobalKey<FormState>();
   late final TextEditingController remarks, reason;
+  final overrideReason = TextEditingController();
+  TriageResult? currentAssessment;
   late Future<List<Data>> teams;
   late Future<TriageResult?> assessment;
   bool draftBusy = false;
@@ -48,13 +50,17 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
   void dispose() {
     remarks.dispose();
     reason.dispose();
+    overrideReason.dispose();
     super.dispose();
   }
 
   Future<TriageResult?> loadAssessment() async {
     try {
-      return await AdminDecisionService(widget.service).assess(r);
+      final result = await AdminDecisionService(widget.service).assess(r);
+      currentAssessment = result;
+      return result;
     } catch (_) {
+      currentAssessment = null;
       return null;
     }
   }
@@ -133,6 +139,20 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
     }
   }
 
+  bool requiresOverride(List<Data> list) {
+    final suggestion = currentAssessment;
+    final recommendedTeam = recommendDepartment(r.category, list);
+    final suggestedDeadline = suggestion == null
+        ? null
+        : DateTime.parse(dateOnly(campusNow())).add(
+            Duration(days: targetDays(suggestion.priority)),
+          );
+    return (suggestion != null && priority != suggestion.priority) ||
+        (recommendedTeam != null && team != recommendedTeam['id']) ||
+        (suggestedDeadline != null && deadline != null &&
+            dateOnly(deadline!) != dateOnly(suggestedDeadline));
+  }
+
   Future<void> save(List<Data> list) async {
     if (saving || draftBusy ||
         !form.currentState!.validate() ||
@@ -140,6 +160,25 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
         team == null) {
       if (deadline == null || team == null)
         feedback(context, 'Select a department and target date.');
+      return;
+    }
+    final today = DateTime.parse(dateOnly(campusNow()));
+    if (deadline!.isBefore(today) || !list.any((t) => t['id'] == team)) {
+      feedback(context, 'Select a current department and a non-expired date.');
+      return;
+    }
+    final overridden = requiresOverride(list);
+    final justification = overrideReason.text.trim();
+    if (overridden && justification.length < 3) {
+      feedback(context, 'Record a reason for differing from the recommendation.');
+      return;
+    }
+    final savedRemarks = [
+      remarks.text.trim(),
+      if (overridden) 'Decision-support override: $justification',
+    ].where((s) => s.isNotEmpty).join('\n');
+    if (savedRemarks.length > 1000) {
+      feedback(context, 'Shorten remarks and justification to fit 1000 characters.');
       return;
     }
     final name = list.firstWhere((t) => t['id'] == team)['name'].toString();
@@ -154,7 +193,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
           '\nDue: ' +
           dateOnly(deadline!) +
           '\nRemarks: ' +
-          remarks.text,
+          savedRemarks,
     ))
       return;
     if (!mounted) return;
@@ -166,7 +205,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
         team!,
         priority,
         deadline!,
-        remarks.text.trim(),
+        savedRemarks,
         reason.text.trim(),
       );
       if (account != null) {
@@ -443,6 +482,19 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                                 'Record coordination details or instructions',
                           ),
                         ),
+                        if (requiresOverride(list))
+                          TextFormField(
+                            controller: overrideReason,
+                            enabled: !saving,
+                            maxLines: 3,
+                            maxLength: 250,
+                            decoration: const InputDecoration(
+                              labelText: 'Recommendation override reason',
+                              helperText: 'Saved in the assignment remarks.',
+                              helperMaxLines: 2,
+                            ),
+                            validator: (v) => (v?.trim().length ?? 0) < 3 ? 'Enter a meaningful reason' : null,
+                          ),
                         if (r.teamId != null &&
                             selected != null &&
                             selected != r.teamId)
