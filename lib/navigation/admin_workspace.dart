@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:tarepair/auth/auth_service.dart';
 import 'package:tarepair/auth/profile.dart';
@@ -6,6 +8,7 @@ import '../admin/admin_dashboard.dart';
 import '../admin/operations_views.dart';
 import '../admin/reports_list.dart';
 import '../models/report.dart';
+import '../services/admin_local_store.dart';
 import '../services/admin_service.dart';
 import '../theme/app_theme.dart';
 
@@ -29,6 +32,33 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
   String reportStatus = 'All';
   int filterRequest = 0;
   final _auth = AuthService();
+
+  StreamSubscription<dynamic>? _cacheSession;
+
+  @override
+  void initState() {
+    super.initState();
+    final account = widget.profile['id'] as String;
+    _cacheSession = _auth.client.auth.onAuthStateChange.listen((_) {
+      if (_auth.client.auth.currentUser?.id != account) {
+        unawaited(
+          AdminLocalStore.instance.clear(account).catchError((Object _) {}),
+        );
+      }
+    }, onError: (Object _) {});
+  }
+
+  @override
+  void dispose() {
+    final account = widget.profile['id'] as String;
+    unawaited(_cacheSession?.cancel());
+    if (_auth.client.auth.currentUser?.id != account) {
+      unawaited(
+        AdminLocalStore.instance.clear(account).catchError((Object _) {}),
+      );
+    }
+    super.dispose();
+  }
 
   void selectTab(int index) {
     if (selectedTab == index) return;
