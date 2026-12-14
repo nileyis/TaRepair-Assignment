@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/report.dart';
+import '../services/admin_decision_rules.dart';
+import '../services/admin_decision_service.dart';
+import '../services/admin_local_store.dart';
 import '../services/admin_service.dart';
 import '../widgets/admin_widgets.dart';
 
@@ -20,6 +23,8 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
   final form = GlobalKey<FormState>();
   late final TextEditingController remarks, reason;
   late Future<List<Data>> teams;
+  late Future<TriageResult> assessment;
+  bool draftBusy = false;
   String? team;
   late String priority;
   DateTime? deadline;
@@ -36,6 +41,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
     );
     reason = TextEditingController();
     teams = widget.service.teams();
+    assessment = AdminDecisionService(widget.service).assess(r);
   }
 
   @override
@@ -45,8 +51,65 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
     super.dispose();
   }
 
+  Future<void> saveDraft() async {
+    final account = widget.service.client.auth.currentUser?.id;
+    if (account == null || draftBusy || saving) return;
+    setState(() => draftBusy = true);
+    try {
+      await AdminLocalStore.instance.saveAssignment(
+        account: account,
+        report: r,
+        team: team,
+        priority: priority,
+        deadline: deadline,
+      );
+      if (widget.service.client.auth.currentUser?.id != account) {
+        await AdminLocalStore.instance.clear(account);
+        return;
+      }
+      if (mounted) {
+        feedback(context, 'Assignment selections saved on this device.');
+      }
+    } catch (_) {
+      if (mounted) feedback(context, 'Unable to save a local draft.');
+    } finally {
+      if (mounted) setState(() => draftBusy = false);
+    }
+  }
+
+  Future<void> restoreDraft(List<Data> list) async {
+    final account = widget.service.client.auth.currentUser?.id;
+    if (account == null || draftBusy || saving) return;
+    setState(() => draftBusy = true);
+    try {
+      final draft = await AdminLocalStore.instance.assignment(account, r);
+      if (!mounted || widget.service.client.auth.currentUser?.id != account) {
+        return;
+      }
+      if (draft == null) {
+        feedback(context, 'No current draft. Outdated drafts expire.');
+        return;
+      }
+      final candidate = draft['team'] as String?;
+      final value = draft['priority'] as String;
+      final date = DateTime.tryParse('${draft['deadline']}');
+      final today = DateTime.parse(dateOnly(campusNow()));
+      setState(() {
+        team = list.any((t) => t['id'] == candidate) ? candidate : null;
+        priority = priorities.contains(value) ? value : 'Medium';
+        deadline = date != null && !date.isBefore(today) ? date : null;
+        dirty = true;
+      });
+      feedback(context, 'Draft restored. Review before submitting online.');
+    } catch (_) {
+      if (mounted) feedback(context, 'Unable to restore the local draft.');
+    } finally {
+      if (mounted) setState(() => draftBusy = false);
+    }
+  }
+
   Future<void> leave() async {
-    if (saving) return;
+    if (saving || draftBusy) return;
     if (!dirty ||
         await confirmAction(
           context,
@@ -63,7 +126,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
   }
 
   Future<void> save(List<Data> list) async {
-    if (saving ||
+    if (saving || draftBusy ||
         !form.currentState!.validate() ||
         deadline == null ||
         team == null) {
@@ -88,6 +151,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
       return;
     if (!mounted) return;
     setState(() => saving = true);
+    final account = widget.service.client.auth.currentUser?.id;
     try {
       await widget.service.assign(
         r,
@@ -97,6 +161,11 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
         remarks.text.trim(),
         reason.text.trim(),
       );
+      if (account != null) {
+        try {
+          await AdminLocalStore.instance.removeAssignment(account, r.id);
+        } catch (_) {}
+      }
       if (!mounted) return;
       feedback(context, 'Assignment saved.');
       setState(() => allowExit = true);
@@ -112,7 +181,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: allowExit || (!dirty && !saving),
+    canPop: allowExit || (!dirty && !saving && !draftBusy),
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop) leave();
     },
@@ -135,9 +204,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                 }),
               );
             final list = s.data!;
-            final recommendation = list
-                .where((t) => t['name'] == r.category)
-                .firstOrNull;
+            final recommendation = recommendDepartment(r.category, list);
             final selected = list.any((t) => t['id'] == team) ? team : null;
             return Form(
               key: form,
@@ -162,6 +229,98 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                               Text(r.location + ' · ' + r.category),
                               const SizedBox(height: 8),
                               StatusBadge(r.status),
+                            ],
+                          ),
+                        ),
+                        FutureBuilder<TriageResult>(
+                          future: assessment,
+                          builder: (context, result) {
+                            if (result.connectionState != ConnectionState.done) {
+                              return const LinearProgressIndicator();
+                            }
+                            final suggestion = result.data;
+                            if (suggestion == null) {
+                              return TextButton(
+                                onPressed: () => setState(() {
+                                  assessment = AdminDecisionService(
+                                    widget.service,
+                                  ).assess(r);
+                                }),
+                                child: const Text('Retry priority assessment'),
+                              );
+                            }
+                            return Section(
+                              'Decision support',
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${suggestion.priority} recommendation · '
+                                    '${suggestion.score}/100',
+                                  ),
+                                  for (final reason in suggestion.reasons)
+                                    Text(reason),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    recommendation == null
+                                        ? 'No category match. Select manually.'
+                                        : 'Suggested department: '
+                                              '${recommendation['name']}',
+                                  ),
+                                  const Text(
+                                    'Advisory only. Review before assigning.',
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: saving || draftBusy
+                                        ? null
+                                        : () => setState(() {
+                                            priority = suggestion.priority;
+                                            if (recommendation != null) {
+                                              team = recommendation['id'] as String;
+                                            }
+                                            deadline = DateTime.parse(
+                                              dateOnly(campusNow()),
+                                            ).add(
+                                              Duration(
+                                                days: targetDays(priority),
+                                              ),
+                                            );
+                                            dirty = true;
+                                          }),
+                                    child: const Text('Apply suggested selections'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        Section(
+                          'Local assignment draft',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Saves department, priority and target date '
+                                'only. Remarks are not stored locally.',
+                              ),
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: saving || draftBusy
+                                        ? null
+                                        : saveDraft,
+                                    child: const Text('Save draft'),
+                                  ),
+                                  TextButton(
+                                    onPressed: saving || draftBusy
+                                        ? null
+                                        : () => restoreDraft(list),
+                                    child: const Text('Restore draft'),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -202,6 +361,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                         ),
                         const SizedBox(height: 14),
                         DropdownButtonFormField<String>(
+                          key: ValueKey(priority),
                           initialValue: priority,
                           decoration: const InputDecoration(
                             labelText: 'Priority',
@@ -298,7 +458,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                   ActionFooter(
                     children: [
                       FilledButton(
-                        onPressed: saving ? null : () => save(list),
+                        onPressed: saving || draftBusy ? null : () => save(list),
                         child: Text(
                           saving
                               ? 'Saving...'
