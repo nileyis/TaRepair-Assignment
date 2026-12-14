@@ -14,7 +14,10 @@ class AdminLocalStore {
 
   Future<Database> _open() async => openDatabase(
     p.join(await getDatabasesPath(), 'tarepair_admin_v1.db'),
-    version: 1,
+    version: 2,
+    onUpgrade: (db, old, _) async {
+      if (old < 2) await _createExtras(db);
+    },
     onCreate: (db, _) async {
       await db.execute(
         'CREATE TABLE snapshots (account TEXT PRIMARY KEY, '
@@ -26,8 +29,67 @@ class AdminLocalStore {
         'team TEXT, priority TEXT NOT NULL, deadline TEXT, '
         'saved_at TEXT NOT NULL, PRIMARY KEY(account, report_id))',
       );
+      await _createExtras(db);
     },
   );
+
+  static Future<void> _createExtras(Database db) async {
+    await db.execute(
+      'CREATE TABLE admin_preferences (account TEXT PRIMARY KEY, payload TEXT NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE status_drafts (account TEXT NOT NULL, report_id TEXT NOT NULL, '
+      'report_version TEXT NOT NULL, resolve INTEGER NOT NULL, saved_at TEXT NOT NULL, '
+      'PRIMARY KEY(account, report_id))',
+    );
+  }
+
+  Future<void> savePreferences(String account, Data values) async {
+    await (await _db).insert('admin_preferences', {
+      'account': account,
+      'payload': jsonEncode(values),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<Data> preferences(String account) async {
+    final rows = await (await _db).query(
+      'admin_preferences', where: 'account = ?', whereArgs: [account],
+    );
+    if (rows.isEmpty) return {};
+    return Map<String, dynamic>.from(
+      jsonDecode(rows.single['payload'] as String) as Map,
+    );
+  }
+
+  Future<void> saveStatusDraft(String account, Report report, bool resolve) async {
+    await (await _db).insert('status_drafts', {
+      'account': account,
+      'report_id': report.id,
+      'report_version': report.version,
+      'resolve': resolve ? 1 : 0,
+      'saved_at': DateTime.now().toUtc().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<bool?> statusDraft(String account, Report report) async {
+    final rows = await (await _db).query(
+      'status_drafts', where: 'account = ? AND report_id = ?',
+      whereArgs: [account, report.id], limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    if (row['report_version'] != report.version ||
+        DateTime.now().toUtc().difference(DateTime.parse(row['saved_at'] as String)) > const Duration(days: 7)) {
+      await removeStatusDraft(account, report.id);
+      return null;
+    }
+    return row['resolve'] == 1;
+  }
+
+  Future<void> removeStatusDraft(String account, String reportId) async {
+    await (await _db).delete('status_drafts',
+      where: 'account = ? AND report_id = ?', whereArgs: [account, reportId]);
+  }
 
   Future<void> saveSnapshot(String account, Data aggregates) async {
     final db = await _db;
@@ -106,7 +168,7 @@ class AdminLocalStore {
   Future<void> clear(String account) async {
     final db = await _db;
     await db.transaction((txn) async {
-      for (final table in ['snapshots', 'assignment_drafts']) {
+      for (final table in ['snapshots', 'assignment_drafts', 'admin_preferences', 'status_drafts']) {
         await txn.delete(table, where: 'account = ?', whereArgs: [account]);
       }
     });
