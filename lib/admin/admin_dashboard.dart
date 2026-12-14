@@ -226,11 +226,21 @@ class _AdminDashboardState extends State<AdminDashboard>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('MAINTENANCE COMMAND CENTRE',
-                        style: theme.labelMedium?.copyWith(color: Colors.white70, letterSpacing: 1)),
+                      Text(
+                        'MAINTENANCE COMMAND CENTRE',
+                        style: theme.labelMedium?.copyWith(
+                          color: Colors.white70,
+                          letterSpacing: 1,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      Text('Welcome, ${widget.profile['full_name']}',
-                        style: theme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+                      Text(
+                        'Welcome, ${widget.profile['full_name']}',
+                        style: theme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       const SizedBox(height: 10),
                       Text(
                         '${(stats['pending'] as num).toInt() + (stats['in_progress'] as num).toInt()} reports awaiting completion',
@@ -238,13 +248,20 @@ class _AdminDashboardState extends State<AdminDashboard>
                       ),
                       const SizedBox(height: 12),
                       LinearProgressIndicator(
-                        value: (stats['total'] as num) == 0 ? 0 : ((stats['resolved'] as num) / (stats['total'] as num)).clamp(0.0, 1.0).toDouble(),
+                        value: (stats['total'] as num) == 0
+                            ? 0
+                            : ((stats['resolved'] as num) /
+                                      (stats['total'] as num))
+                                  .clamp(0.0, 1.0)
+                                  .toDouble(),
                         color: Colors.white,
                         backgroundColor: Colors.white24,
                       ),
                       const SizedBox(height: 6),
-                      Text('${stats['resolved']} of ${stats['total']} reports resolved',
-                        style: theme.labelMedium?.copyWith(color: Colors.white)),
+                      Text(
+                        '${stats['resolved']} of ${stats['total']} reports resolved',
+                        style: theme.labelMedium?.copyWith(color: Colors.white),
+                      ),
                     ],
                   ),
                 ),
@@ -443,6 +460,7 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     child: InkWell(
+      key: ValueKey('dashboard-kpi-$label'),
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Padding(

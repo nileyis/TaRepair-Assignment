@@ -69,6 +69,11 @@ class AdminService {
   }
 
   SupabaseClient get client => Supabase.instance.client;
+
+  String? get currentAccountId => client.auth.currentUser?.id;
+
+  Stream<String?> get accountChanges =>
+      client.auth.onAuthStateChange.map((event) => event.session?.user.id);
   static const timeout = Duration(seconds: 25);
   static const pageSize = 20;
   Future<Data?> adminProfile() async {

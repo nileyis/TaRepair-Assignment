@@ -49,12 +49,17 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
   @override
   void initState() {
     super.initState();
-    account = widget.service.client.auth.currentUser?.id ?? '';
+    account = widget.service.currentAccountId ?? '';
     connection = Connectivity().onConnectivityChanged.listen(
       updateConnection,
       onError: (Object _) {},
     );
-    unawaited(Connectivity().checkConnectivity().then(updateConnection).catchError((Object _) {}));
+    unawaited(
+      Connectivity()
+          .checkConnectivity()
+          .then(updateConnection)
+          .catchError((Object _) {}),
+    );
     unawaited(refreshVisibleData());
   }
 
@@ -75,8 +80,7 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
   }
 
   bool get sameAccount =>
-      account.isNotEmpty &&
-      widget.service.client.auth.currentUser?.id == account;
+      account.isNotEmpty && widget.service.currentAccountId == account;
 
   @override
   Future<void> refreshVisibleData() async {
@@ -172,10 +176,16 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
               (category == 'All' || item.report.category == category),
         )
         .toList();
-    final mapItems = (data?.rows ?? <DecisionReport>[]).where((item) =>
-        (status == 'All' || (status == 'Open' && item.report.status != 'Resolved') || item.report.status == status) &&
-        (priority == 'All' || item.triage.priority == priority) &&
-        (category == 'All' || item.report.category == category)).toList();
+    final mapItems = (data?.rows ?? <DecisionReport>[])
+        .where(
+          (item) =>
+              (status == 'All' ||
+                  (status == 'Open' && item.report.status != 'Resolved') ||
+                  item.report.status == status) &&
+              (priority == 'All' || item.triage.priority == priority) &&
+              (category == 'All' || item.report.category == category),
+        )
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -205,7 +215,11 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
             ),
             const SizedBox(height: 12),
             if (connected != null)
-              Text(connected! ? 'Network available · server checked on refresh' : 'No network connection'),
+              Text(
+                connected!
+                    ? 'Network available · server checked on refresh'
+                    : 'No network connection',
+              ),
             if (loading) const LinearProgressIndicator(),
             if (error != null) ...[
               const SizedBox(height: 8),
@@ -236,16 +250,24 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Read-only cached references. Titles, locations, photos and reporter details are excluded.'),
-                    for (final raw in (offline['report_summaries'] as List? ?? const []))
+                    const Text(
+                      'Read-only cached references. Titles, locations, photos and reporter details are excluded.',
+                    ),
+                    for (final raw
+                        in (offline['report_summaries'] as List? ?? const []))
                       if (raw is Map)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text('${raw['reference']}'),
-                          subtitle: Text('${raw['category']} · ${raw['status']}'),
-                          trailing: StatusBadge('${raw['recommended_priority']}'),
+                          subtitle: Text(
+                            '${raw['category']} · ${raw['status']}',
+                          ),
+                          trailing: StatusBadge(
+                            '${raw['recommended_priority']}',
+                          ),
                         ),
-                    if ((offline['report_summaries'] as List? ?? const []).isEmpty)
+                    if ((offline['report_summaries'] as List? ?? const [])
+                        .isEmpty)
                       const Text('No cached open-report summaries.'),
                   ],
                 ),
@@ -266,8 +288,7 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                           ChoiceChip(
                             label: Text(value),
                             selected: priority == value,
-                            onSelected: (_) =>
-                                setState(() => priority = value),
+                            onSelected: (_) => setState(() => priority = value),
                           ),
                       ],
                     ),
@@ -305,7 +326,9 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Map follows the priority and category filters above.'),
+                    const Text(
+                      'Map follows the priority and category filters above.',
+                    ),
                     DropdownButton<String>(
                       value: status,
                       isExpanded: true,
@@ -320,7 +343,9 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Online geographic basemap'),
-                      subtitle: const Text('Requests map-area tiles from OpenStreetMap. Report content stays on-device.'),
+                      subtitle: const Text(
+                        'Requests map-area tiles from OpenStreetMap. Report content stays on-device.',
+                      ),
                       value: showBasemap,
                       onChanged: (value) => setState(() => showBasemap = value),
                     ),
@@ -352,9 +377,8 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                         subtitle: Text(issue.category),
                         trailing: Text('${issue.count} reports'),
                       ),
-                    if (recurringIssues(
-                      data.rows.map((item) => item.report),
-                    ).isEmpty)
+                    if (recurringIssues(data.rows.map((item) => item.report))
+                        .isEmpty)
                       const Padding(
                         padding: EdgeInsets.only(top: 10),
                         child: Text('No repeat groups in this sample.'),
@@ -382,12 +406,16 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                       spacing: 8,
                       children: [
                         OutlinedButton.icon(
-                          onPressed: exporting ? null : () => shareSummary(data, false),
+                          onPressed: exporting
+                              ? null
+                              : () => shareSummary(data, false),
                           icon: const Icon(Icons.share_outlined),
                           label: const Text('Share CSV'),
                         ),
                         OutlinedButton.icon(
-                          onPressed: exporting ? null : () => shareSummary(data, true),
+                          onPressed: exporting
+                              ? null
+                              : () => shareSummary(data, true),
                           icon: const Icon(Icons.picture_as_pdf_outlined),
                           label: const Text('Share PDF'),
                         ),
@@ -451,16 +479,12 @@ class _TriageTile extends StatelessWidget {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
       title: Text(item.report.reference),
-      subtitle: Text(
-        '${item.report.title} · ${item.triage.score}/100',
-      ),
+      subtitle: Text('${item.report.title} · ${item.triage.score}/100'),
       trailing: StatusBadge(item.triage.priority),
       children: [
         Align(
           alignment: Alignment.centerLeft,
-          child: Text(
-            '${item.report.location} · ${item.votes} confirmations',
-          ),
+          child: Text('${item.report.location} · ${item.votes} confirmations'),
         ),
         const SizedBox(height: 8),
         for (final reason in item.triage.reasons)
@@ -486,15 +510,22 @@ class _TriageTile extends StatelessWidget {
 }
 
 class _LocationPlot extends StatelessWidget {
-  const _LocationPlot({required this.items, required this.onOpen, required this.showBasemap});
+  const _LocationPlot({
+    required this.items,
+    required this.onOpen,
+    required this.showBasemap,
+  });
   final bool showBasemap;
   final List<DecisionReport> items;
   final ValueChanged<Report> onOpen;
 
   Color markerColor(List<DecisionReport> group) {
-    if (group.any((item) => item.triage.priority == 'Urgent')) return const Color(0xFFB91C1C);
-    if (group.any((item) => item.triage.priority == 'High')) return const Color(0xFFB45309);
-    if (group.any((item) => item.triage.priority == 'Medium')) return AppTheme.blue;
+    if (group.any((item) => item.triage.priority == 'Urgent'))
+      return const Color(0xFFB91C1C);
+    if (group.any((item) => item.triage.priority == 'High'))
+      return const Color(0xFFB45309);
+    if (group.any((item) => item.triage.priority == 'Medium'))
+      return AppTheme.blue;
     return const Color(0xFF176C53);
   }
 
@@ -546,13 +577,18 @@ class _LocationPlot extends StatelessWidget {
           'on an approximate 55 m grid. Not a navigation map.',
         ),
         const SizedBox(height: 12),
-        const Text('Highest recommendation per cluster: red urgent, amber high, blue medium, green low.'),
+        const Text(
+          'Highest recommendation per cluster: red urgent, amber high, blue medium, green low.',
+        ),
         if (groups.isNotEmpty && showBasemap)
           SizedBox(
             height: 300,
             child: FlutterMap(
               options: MapOptions(
-                initialCenter: LatLng(groups.keys.first.$1 / 2000, groups.keys.first.$2 / 2000),
+                initialCenter: LatLng(
+                  groups.keys.first.$1 / 2000,
+                  groups.keys.first.$2 / 2000,
+                ),
                 initialZoom: 15,
                 maxZoom: 19,
               ),
@@ -562,23 +598,27 @@ class _LocationPlot extends StatelessWidget {
                   userAgentPackageName: 'my.edu.tarepair',
                   maxNativeZoom: 19,
                 ),
-                MarkerLayer(markers: [
-                  for (final entry in groups.entries)
-                    Marker(
-                      point: LatLng(entry.key.$1 / 2000, entry.key.$2 / 2000),
-                      width: 38,
-                      height: 38,
-                      child: InkWell(
-                        onTap: () => showGroup(context, entry.value),
-                        child: CircleAvatar(
-                          backgroundColor: markerColor(entry.value),
-                          foregroundColor: Colors.white,
-                          child: Text('${entry.value.length}'),
+                MarkerLayer(
+                  markers: [
+                    for (final entry in groups.entries)
+                      Marker(
+                        point: LatLng(entry.key.$1 / 2000, entry.key.$2 / 2000),
+                        width: 38,
+                        height: 38,
+                        child: InkWell(
+                          onTap: () => showGroup(context, entry.value),
+                          child: CircleAvatar(
+                            backgroundColor: markerColor(entry.value),
+                            foregroundColor: Colors.white,
+                            child: Text('${entry.value.length}'),
+                          ),
                         ),
                       ),
-                    ),
-                ]),
-                const SimpleAttributionWidget(source: Text('© OpenStreetMap contributors')),
+                  ],
+                ),
+                const SimpleAttributionWidget(
+                  source: Text('© OpenStreetMap contributors'),
+                ),
               ],
             ),
           )
@@ -602,11 +642,7 @@ class _LocationPlot extends StatelessWidget {
                 ),
                 child: Stack(
                   children: [
-                    const Positioned(
-                      top: 4,
-                      left: 8,
-                      child: Text('N ↑'),
-                    ),
+                    const Positioned(top: 4, left: 8, child: Text('N ↑')),
                     for (final entry in groups.entries)
                       Positioned(
                         left:

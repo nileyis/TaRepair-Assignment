@@ -178,11 +178,11 @@ class _ReportsListState extends State<ReportsList>
   }
 
   Future<void> loadBookmarks() async {
-    final account = service.client.auth.currentUser?.id;
+    final account = service.currentAccountId;
     if (account == null) return;
     try {
       final ids = await AdminLocalStore.instance.bookmarks(account);
-      if (mounted && service.client.auth.currentUser?.id == account) {
+      if (mounted && service.currentAccountId == account) {
         setState(() => bookmarked = ids);
       }
     } catch (_) {
@@ -191,13 +191,13 @@ class _ReportsListState extends State<ReportsList>
   }
 
   Future<void> toggleBookmark(Report report) async {
-    final account = service.client.auth.currentUser?.id;
+    final account = service.currentAccountId;
     if (account == null || bookmarkBusy) return;
     setState(() => bookmarkBusy = true);
     try {
       final marked = !bookmarked.contains(report.id);
       await AdminLocalStore.instance.setBookmark(account, report.id, marked);
-      if (service.client.auth.currentUser?.id != account) {
+      if (service.currentAccountId != account) {
         await AdminLocalStore.instance.clear(account);
         return;
       }
@@ -218,7 +218,7 @@ class _ReportsListState extends State<ReportsList>
   }
 
   Future<void> saveFilters() async {
-    final account = service.client.auth.currentUser?.id;
+    final account = service.currentAccountId;
     if (account == null || preferencesBusy) return;
     setState(() => preferencesBusy = true);
     try {
@@ -233,7 +233,7 @@ class _ReportsListState extends State<ReportsList>
         'from': from?.toIso8601String(),
         'to': to?.toIso8601String(),
       });
-      if (service.client.auth.currentUser?.id != account) {
+      if (service.currentAccountId != account) {
         await AdminLocalStore.instance.clear(account);
         return;
       }
@@ -246,12 +246,12 @@ class _ReportsListState extends State<ReportsList>
   }
 
   Future<void> restoreFilters() async {
-    final account = service.client.auth.currentUser?.id;
+    final account = service.currentAccountId;
     if (account == null || preferencesBusy) return;
     setState(() => preferencesBusy = true);
     try {
       final saved = await AdminLocalStore.instance.preferences(account);
-      if (!mounted || service.client.auth.currentUser?.id != account) return;
+      if (!mounted || service.currentAccountId != account) return;
       if (saved.isEmpty) {
         feedback(context, 'No saved filters.');
         return;
@@ -474,10 +474,14 @@ class _ReportsListState extends State<ReportsList>
         urgent ||
         from != null ||
         sort != 'Newest';
-    final shown = bookmarkOnly ? rows.where((r) => bookmarked.contains(r.id)).toList() : rows;
+    final shown = bookmarkOnly
+        ? rows.where((r) => bookmarked.contains(r.id)).toList()
+        : rows;
     return Scaffold(
       appBar: AppBar(
-        title: Text(selecting ? 'Select pending reports' : 'Maintenance reports'),
+        title: Text(
+          selecting ? 'Select pending reports' : 'Maintenance reports',
+        ),
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
@@ -507,7 +511,11 @@ class _ReportsListState extends State<ReportsList>
               ),
               PopupMenuItem(
                 value: 'bookmarks',
-                child: Text(bookmarkOnly ? 'Show all loaded reports' : 'Show bookmarked reports'),
+                child: Text(
+                  bookmarkOnly
+                      ? 'Show all loaded reports'
+                      : 'Show bookmarked reports',
+                ),
               ),
               PopupMenuItem(
                 value: 'bulk',
@@ -660,11 +668,14 @@ class _ReportsListState extends State<ReportsList>
                               return CheckboxListTile(
                                 value: selectedIds.contains(report.id),
                                 title: Text(report.reference),
-                                subtitle: Text('${report.title} · ${report.status}'),
+                                subtitle: Text(
+                                  '${report.title} · ${report.status}',
+                                ),
                                 onChanged: report.status != 'Pending'
                                     ? null
                                     : (value) => setState(() {
-                                        if (value == true && selectedIds.length < 20) {
+                                        if (value == true &&
+                                            selectedIds.length < 20) {
                                           selectedIds.add(report.id);
                                         } else {
                                           selectedIds.remove(report.id);
@@ -675,11 +686,24 @@ class _ReportsListState extends State<ReportsList>
                             return Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(child: ReportCard(report, () => detail(report))),
+                                Expanded(
+                                  child: ReportCard(
+                                    report,
+                                    () => detail(report),
+                                  ),
+                                ),
                                 IconButton(
-                                  tooltip: bookmarked.contains(report.id) ? 'Remove bookmark' : 'Bookmark report',
-                                  onPressed: bookmarkBusy ? null : () => toggleBookmark(report),
-                                  icon: Icon(bookmarked.contains(report.id) ? Icons.bookmark : Icons.bookmark_border),
+                                  tooltip: bookmarked.contains(report.id)
+                                      ? 'Remove bookmark'
+                                      : 'Bookmark report',
+                                  onPressed: bookmarkBusy
+                                      ? null
+                                      : () => toggleBookmark(report),
+                                  icon: Icon(
+                                    bookmarked.contains(report.id)
+                                        ? Icons.bookmark
+                                        : Icons.bookmark_border,
+                                  ),
                                 ),
                               ],
                             );

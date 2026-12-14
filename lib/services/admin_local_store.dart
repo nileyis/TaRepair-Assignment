@@ -60,17 +60,28 @@ class AdminLocalStore {
       where: 'account = ? AND saved_at < ?',
       whereArgs: [
         account,
-        DateTime.now().toUtc().subtract(const Duration(days: 30)).toIso8601String(),
+        DateTime.now()
+            .toUtc()
+            .subtract(const Duration(days: 30))
+            .toIso8601String(),
       ],
     );
-    final rows = await db.query('bookmarks', where: 'account = ?', whereArgs: [account]);
+    final rows = await db.query(
+      'bookmarks',
+      where: 'account = ?',
+      whereArgs: [account],
+    );
     return rows.map((row) => row['report_id'] as String).toSet();
   }
 
   Future<void> setBookmark(String account, String id, bool marked) async {
     final db = await _db;
     if (!marked) {
-      await db.delete('bookmarks', where: 'account = ? AND report_id = ?', whereArgs: [account, id]);
+      await db.delete(
+        'bookmarks',
+        where: 'account = ? AND report_id = ?',
+        whereArgs: [account, id],
+      );
       return;
     }
     await db.insert('bookmarks', {
@@ -89,7 +100,9 @@ class AdminLocalStore {
 
   Future<Data> preferences(String account) async {
     final rows = await (await _db).query(
-      'admin_preferences', where: 'account = ?', whereArgs: [account],
+      'admin_preferences',
+      where: 'account = ?',
+      whereArgs: [account],
     );
     if (rows.isEmpty) return {};
     return Map<String, dynamic>.from(
@@ -97,7 +110,11 @@ class AdminLocalStore {
     );
   }
 
-  Future<void> saveStatusDraft(String account, Report report, bool resolve) async {
+  Future<void> saveStatusDraft(
+    String account,
+    Report report,
+    bool resolve,
+  ) async {
     await (await _db).insert('status_drafts', {
       'account': account,
       'report_id': report.id,
@@ -109,13 +126,18 @@ class AdminLocalStore {
 
   Future<bool?> statusDraft(String account, Report report) async {
     final rows = await (await _db).query(
-      'status_drafts', where: 'account = ? AND report_id = ?',
-      whereArgs: [account, report.id], limit: 1,
+      'status_drafts',
+      where: 'account = ? AND report_id = ?',
+      whereArgs: [account, report.id],
+      limit: 1,
     );
     if (rows.isEmpty) return null;
     final row = rows.single;
     if (row['report_version'] != report.version ||
-        DateTime.now().toUtc().difference(DateTime.parse(row['saved_at'] as String)) > const Duration(days: 7)) {
+        DateTime.now().toUtc().difference(
+              DateTime.parse(row['saved_at'] as String),
+            ) >
+            const Duration(days: 7)) {
       await removeStatusDraft(account, report.id);
       return null;
     }
@@ -123,8 +145,11 @@ class AdminLocalStore {
   }
 
   Future<void> removeStatusDraft(String account, String reportId) async {
-    await (await _db).delete('status_drafts',
-      where: 'account = ? AND report_id = ?', whereArgs: [account, reportId]);
+    await (await _db).delete(
+      'status_drafts',
+      where: 'account = ? AND report_id = ?',
+      whereArgs: [account, reportId],
+    );
   }
 
   Future<void> saveSnapshot(String account, Data aggregates) async {
@@ -150,9 +175,7 @@ class AdminLocalStore {
       return null;
     }
     return {
-      ...Map<String, dynamic>.from(
-        jsonDecode(row['payload'] as String) as Map,
-      ),
+      ...Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map),
       'saved_at': row['saved_at'],
     };
   }
@@ -204,7 +227,13 @@ class AdminLocalStore {
   Future<void> clear(String account) async {
     final db = await _db;
     await db.transaction((txn) async {
-      for (final table in ['snapshots', 'assignment_drafts', 'admin_preferences', 'status_drafts', 'bookmarks']) {
+      for (final table in [
+        'snapshots',
+        'assignment_drafts',
+        'admin_preferences',
+        'status_drafts',
+        'bookmarks',
+      ]) {
         await txn.delete(table, where: 'account = ?', whereArgs: [account]);
       }
     });

@@ -33,14 +33,21 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
   int filterRequest = 0;
   final _auth = AuthService();
 
-  StreamSubscription<dynamic>? _cacheSession;
+  StreamSubscription<String?>? _cacheSession;
+  String? _cacheAccount;
+  bool profileOpened = false;
 
   @override
   void initState() {
     super.initState();
-    final account = widget.profile['id'] as String;
-    _cacheSession = _auth.client.auth.onAuthStateChange.listen((_) {
-      if (_auth.client.auth.currentUser?.id != account) {
+
+    final account = widget.service.currentAccountId;
+    if (account == null || widget.profile['id'] != account) return;
+
+    _cacheAccount = account;
+
+    _cacheSession = widget.service.accountChanges.listen((_) {
+      if (widget.service.currentAccountId != account) {
         unawaited(
           AdminLocalStore.instance.clear(account).catchError((Object _) {}),
         );
@@ -50,13 +57,15 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
 
   @override
   void dispose() {
-    final account = widget.profile['id'] as String;
+    final account = _cacheAccount;
     unawaited(_cacheSession?.cancel());
-    if (_auth.client.auth.currentUser?.id != account) {
+
+    if (account != null && widget.service.currentAccountId != account) {
       unawaited(
         AdminLocalStore.instance.clear(account).catchError((Object _) {}),
       );
     }
+
     super.dispose();
   }
 
@@ -66,6 +75,7 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
     setState(() {
       selectedTab = index;
       if (index == 1) reportsOpened = true;
+      if (index == 4) profileOpened = true;
     });
   }
 
@@ -118,10 +128,13 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
                 active: selectedTab == index,
               ),
             ),
-          TickerMode(
-            enabled: selectedTab == 4,
-            child: ProfilePage(auth: _auth),
-          ),
+          if (profileOpened)
+            TickerMode(
+              enabled: selectedTab == 4,
+              child: ProfilePage(auth: _auth),
+            )
+          else
+            const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: DecoratedBox(

@@ -50,18 +50,31 @@ class AdminSummaryExport {
               ),
             ),
             pw.SizedBox(height: 6),
-            pw.Text('Maintenance category summary', style: const pw.TextStyle(fontSize: 18)),
+            pw.Text(
+              'Maintenance category summary',
+              style: const pw.TextStyle(fontSize: 18),
+            ),
             pw.SizedBox(height: 12),
             pw.Text('Snapshot date (MYT): $date'),
-            pw.Text('Scope: up to 600 newest reports in the selected 90-day sample.'),
+            pw.Text(
+              'Scope: up to 600 newest reports in the selected 90-day sample.',
+            ),
             pw.SizedBox(height: 20),
-            pw.Text('Total reports: $total', style: const pw.TextStyle(fontSize: 16)),
+            pw.Text(
+              'Total reports: $total',
+              style: const pw.TextStyle(fontSize: 16),
+            ),
             pw.SizedBox(height: 12),
             for (final entry in counts.entries)
               pw.Container(
-                padding: const pw.EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                padding: const pw.EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 8,
+                ),
                 decoration: const pw.BoxDecoration(
-                  border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey300)),
+                  border: pw.Border(
+                    bottom: pw.BorderSide(color: PdfColors.grey300),
+                  ),
                 ),
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,

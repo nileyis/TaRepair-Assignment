@@ -55,6 +55,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
   }
 
   Future<TriageResult?> loadAssessment() async {
+    if (widget.service.currentAccountId == null) return null;
     try {
       final result = await AdminDecisionService(widget.service).assess(r);
       currentAssessment = result;
@@ -66,7 +67,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
   }
 
   Future<void> saveDraft() async {
-    final account = widget.service.client.auth.currentUser?.id;
+    final account = widget.service.currentAccountId;
     if (account == null || draftBusy || saving) return;
     setState(() => draftBusy = true);
     try {
@@ -77,7 +78,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
         priority: priority,
         deadline: deadline,
       );
-      if (widget.service.client.auth.currentUser?.id != account) {
+      if (widget.service.currentAccountId != account) {
         await AdminLocalStore.instance.clear(account);
         return;
       }
@@ -92,12 +93,12 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
   }
 
   Future<void> restoreDraft(List<Data> list) async {
-    final account = widget.service.client.auth.currentUser?.id;
+    final account = widget.service.currentAccountId;
     if (account == null || draftBusy || saving) return;
     setState(() => draftBusy = true);
     try {
       final draft = await AdminLocalStore.instance.assignment(account, r);
-      if (!mounted || widget.service.client.auth.currentUser?.id != account) {
+      if (!mounted || widget.service.currentAccountId != account) {
         return;
       }
       if (draft == null) {
@@ -144,17 +145,18 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
     final recommendedTeam = recommendDepartment(r.category, list);
     final suggestedDeadline = suggestion == null
         ? null
-        : DateTime.parse(dateOnly(campusNow())).add(
-            Duration(days: targetDays(suggestion.priority)),
-          );
+        : DateTime.parse(dateOnly(campusNow()))
+              .add(Duration(days: targetDays(suggestion.priority)));
     return (suggestion != null && priority != suggestion.priority) ||
         (recommendedTeam != null && team != recommendedTeam['id']) ||
-        (suggestedDeadline != null && deadline != null &&
+        (suggestedDeadline != null &&
+            deadline != null &&
             dateOnly(deadline!) != dateOnly(suggestedDeadline));
   }
 
   Future<void> save(List<Data> list) async {
-    if (saving || draftBusy ||
+    if (saving ||
+        draftBusy ||
         !form.currentState!.validate() ||
         deadline == null ||
         team == null) {
@@ -170,7 +172,10 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
     final overridden = requiresOverride(list);
     final justification = overrideReason.text.trim();
     if (overridden && justification.length < 3) {
-      feedback(context, 'Record a reason for differing from the recommendation.');
+      feedback(
+        context,
+        'Record a reason for differing from the recommendation.',
+      );
       return;
     }
     final savedRemarks = [
@@ -178,7 +183,10 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
       if (overridden) 'Decision-support override: $justification',
     ].where((s) => s.isNotEmpty).join('\n');
     if (savedRemarks.length > 1000) {
-      feedback(context, 'Shorten remarks and justification to fit 1000 characters.');
+      feedback(
+        context,
+        'Shorten remarks and justification to fit 1000 characters.',
+      );
       return;
     }
     final name = list.firstWhere((t) => t['id'] == team)['name'].toString();
@@ -198,7 +206,7 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
       return;
     if (!mounted) return;
     setState(() => saving = true);
-    final account = widget.service.client.auth.currentUser?.id;
+    final account = widget.service.currentAccountId;
     try {
       await widget.service.assign(
         r,
@@ -282,7 +290,8 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                         FutureBuilder<TriageResult?>(
                           future: assessment,
                           builder: (context, result) {
-                            if (result.connectionState != ConnectionState.done) {
+                            if (result.connectionState !=
+                                ConnectionState.done) {
                               return const LinearProgressIndicator();
                             }
                             final suggestion = result.data;
@@ -321,18 +330,23 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                                         : () => setState(() {
                                             priority = suggestion.priority;
                                             if (recommendation != null) {
-                                              team = recommendation['id'] as String;
+                                              team =
+                                                  recommendation['id']
+                                                      as String;
                                             }
-                                            deadline = DateTime.parse(
-                                              dateOnly(campusNow()),
-                                            ).add(
-                                              Duration(
-                                                days: targetDays(priority),
-                                              ),
-                                            );
+                                            deadline =
+                                                DateTime.parse(
+                                                  dateOnly(campusNow()),
+                                                ).add(
+                                                  Duration(
+                                                    days: targetDays(priority),
+                                                  ),
+                                                );
                                             dirty = true;
                                           }),
-                                    child: const Text('Apply suggested selections'),
+                                    child: const Text(
+                                      'Apply suggested selections',
+                                    ),
                                   ),
                                 ],
                               ),
@@ -493,7 +507,9 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                               helperText: 'Saved in the assignment remarks.',
                               helperMaxLines: 2,
                             ),
-                            validator: (v) => (v?.trim().length ?? 0) < 3 ? 'Enter a meaningful reason' : null,
+                            validator: (v) => (v?.trim().length ?? 0) < 3
+                                ? 'Enter a meaningful reason'
+                                : null,
                           ),
                         if (r.teamId != null &&
                             selected != null &&
@@ -516,7 +532,9 @@ class _AssignMaintenanceState extends State<AssignMaintenance> {
                   ActionFooter(
                     children: [
                       FilledButton(
-                        onPressed: saving || draftBusy ? null : () => save(list),
+                        onPressed: saving || draftBusy
+                            ? null
+                            : () => save(list),
                         child: Text(
                           saving
                               ? 'Saving...'

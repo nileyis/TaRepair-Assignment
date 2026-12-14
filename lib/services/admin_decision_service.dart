@@ -61,7 +61,9 @@ class DecisionSnapshot {
       for (final item in active.take(60))
         {
           'reference': item.report.reference,
-          'category': categories.contains(item.report.category) ? item.report.category : 'Other',
+          'category': categories.contains(item.report.category)
+              ? item.report.category
+              : 'Other',
           'status': item.report.status,
           'recommended_priority': item.triage.priority,
         },
@@ -111,29 +113,33 @@ class AdminDecisionService {
           .inFilter('report_id', batch)
           .timeout(AdminService.timeout);
       for (final row in counts) {
-        hints[row['report_id'] as String] =
-            (row['confirmations'] as num).toInt();
+        hints[row['report_id'] as String] = (row['confirmations'] as num)
+            .toInt();
       }
     }
     if (service.client.auth.currentUser?.id != profile['id']) {
       throw StateError('Administrator session changed');
     }
 
-    return DecisionSnapshot([
-      for (final report in unique.values)
-        if (signals.containsKey(report.id) && hints.containsKey(report.id))
-          DecisionReport(
-            report,
-            signals[report.id]!,
-            assessReport(
+    return DecisionSnapshot(
+      [
+        for (final report in unique.values)
+          if (signals.containsKey(report.id) && hints.containsKey(report.id))
+            DecisionReport(
+              report,
               signals[report.id]!,
-              now: now,
-              confirmations: hints[report.id]!,
-              overdue: report.overdue,
+              assessReport(
+                signals[report.id]!,
+                now: now,
+                confirmations: hints[report.id]!,
+                overdue: report.overdue,
+              ),
+              hints[report.id]!,
             ),
-            hints[report.id]!,
-          ),
-    ], teams, now);
+      ],
+      teams,
+      now,
+    );
   }
 
   Future<TriageResult> assess(Report report) async {

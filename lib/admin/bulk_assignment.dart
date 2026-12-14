@@ -39,12 +39,12 @@ class _BulkAssignmentState extends State<BulkAssignment> {
   @override
   void initState() {
     super.initState();
-    account = widget.service.client.auth.currentUser?.id;
+    account = widget.service.currentAccountId;
     rows = prepare();
   }
 
   bool get sameAccount =>
-      account != null && widget.service.client.auth.currentUser?.id == account;
+      account != null && widget.service.currentAccountId == account;
 
   Future<List<_AssignmentRow>> prepare() async {
     final teams = await widget.service.teams();
@@ -53,16 +53,16 @@ class _BulkAssignmentState extends State<BulkAssignment> {
       if (!sameAccount) throw StateError('Session changed');
       final report = await widget.service.report(original.id);
       if (report.status != 'Pending') continue;
-      final suggestion = await AdminDecisionService(widget.service).assess(report);
+      final suggestion = await AdminDecisionService(widget.service)
+          .assess(report);
       final team = recommendDepartment(report.category, teams);
       result.add(
         _AssignmentRow(
           report,
           suggestion,
           team,
-          DateTime.parse(dateOnly(campusNow())).add(
-            Duration(days: targetDays(suggestion.priority)),
-          ),
+          DateTime.parse(dateOnly(campusNow()))
+              .add(Duration(days: targetDays(suggestion.priority))),
         ),
       );
     }
@@ -110,7 +110,10 @@ class _BulkAssignmentState extends State<BulkAssignment> {
           if (mounted) setState(() => item.result = 'Assigned');
         } catch (_) {
           if (mounted) {
-            setState(() => item.result = 'Not confirmed; review report before retrying');
+            setState(
+              () =>
+                  item.result = 'Not confirmed; review report before retrying',
+            );
           }
         }
       }
@@ -145,7 +148,8 @@ class _BulkAssignmentState extends State<BulkAssignment> {
                   'For different selections, use the individual assignment screen.',
                 ),
                 const SizedBox(height: 12),
-                if (data.isEmpty) const Text('No eligible pending reports remain.'),
+                if (data.isEmpty)
+                  const Text('No eligible pending reports remain.'),
                 for (final item in data)
                   Card(
                     child: CheckboxListTile(
@@ -167,15 +171,19 @@ class _BulkAssignmentState extends State<BulkAssignment> {
                       ),
                       onChanged: submitting || finished || item.team == null
                           ? null
-                          : (value) => setState(() => item.approved = value ?? false),
+                          : (value) =>
+                                setState(() => item.approved = value ?? false),
                     ),
                   ),
                 const SizedBox(height: 12),
                 FilledButton(
-                  onPressed: submitting || finished || !data.any((r) => r.approved)
+                  onPressed:
+                      submitting || finished || !data.any((r) => r.approved)
                       ? null
                       : () => submit(data),
-                  child: Text(submitting ? 'Submitting…' : 'Submit approved reports'),
+                  child: Text(
+                    submitting ? 'Submitting…' : 'Submit approved reports',
+                  ),
                 ),
                 if (finished)
                   const Text(

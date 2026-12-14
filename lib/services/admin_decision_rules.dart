@@ -113,9 +113,7 @@ List<RecurringIssue> recurringIssues(Iterable<Report> reports) {
 
 String aggregateCsv(Map<String, int> counts) {
   String escape(String value) {
-    final safe = RegExp(r'^[\s]*[=+@\-]').hasMatch(value)
-        ? "'$value"
-        : value;
+    final safe = RegExp(r'^[\s]*[=+@\-]').hasMatch(value) ? "'$value" : value;
     return '"${safe.replaceAll('"', '""')}"';
   }
 

@@ -59,12 +59,7 @@ void main() {
   test('department expertise takes precedence over workload', () {
     final result = recommendDepartment('Electrical', [
       {'id': '1', 'name': 'Cleaning', 'active_count': 0},
-      {
-        'id': '2',
-        'name': 'Electrical',
-        'active_count': 3,
-        'overdue_count': 2,
-      },
+      {'id': '2', 'name': 'Electrical', 'active_count': 3, 'overdue_count': 2},
       {
         'id': '3',
         'name': ' electrical ',

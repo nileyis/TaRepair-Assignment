@@ -145,13 +145,13 @@ class _UpdateStatusState extends State<UpdateStatus> {
   }
 
   Future<void> localDraft(bool restore) async {
-    final account = widget.service.client.auth.currentUser?.id;
+    final account = widget.service.currentAccountId;
     if (account == null || draftBusy || saving || picking || locating) return;
     setState(() => draftBusy = true);
     try {
       if (restore) {
         final value = await AdminLocalStore.instance.statusDraft(account, r);
-        if (!mounted || widget.service.client.auth.currentUser?.id != account) return;
+        if (!mounted || widget.service.currentAccountId != account) return;
         if (value == null) {
           feedback(context, 'No matching draft. Older versions expire.');
           return;
@@ -165,10 +165,13 @@ class _UpdateStatusState extends State<UpdateStatus> {
           preview = null;
           dirty = true;
         });
-        feedback(context, 'Status selection restored. Verify the work and enter remarks again.');
+        feedback(
+          context,
+          'Status selection restored. Verify the work and enter remarks again.',
+        );
       } else {
         await AdminLocalStore.instance.saveStatusDraft(account, r, resolve);
-        if (widget.service.client.auth.currentUser?.id != account) {
+        if (widget.service.currentAccountId != account) {
           await AdminLocalStore.instance.clear(account);
           return;
         }
@@ -199,7 +202,11 @@ class _UpdateStatusState extends State<UpdateStatus> {
   }
 
   Future<void> save() async {
-    if (saving || picking || locating || draftBusy || !form.currentState!.validate()) {
+    if (saving ||
+        picking ||
+        locating ||
+        draftBusy ||
+        !form.currentState!.validate()) {
       return;
     }
     if (resolve && (!scopeChecked || !outcomeChecked)) {
@@ -229,7 +236,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
       return;
     if (!mounted) return;
     setState(() => saving = true);
-    final account = widget.service.client.auth.currentUser?.id;
+    final account = widget.service.currentAccountId;
     try {
       await widget.service.update(
         r,
@@ -257,7 +264,8 @@ class _UpdateStatusState extends State<UpdateStatus> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: allowExit || (!dirty && !saving && !picking && !locating && !draftBusy),
+    canPop:
+        allowExit || (!dirty && !saving && !picking && !locating && !draftBusy),
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop) leave();
     },
@@ -302,12 +310,26 @@ class _UpdateStatusState extends State<UpdateStatus> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Only the status selection is saved; remarks, GPS, photos and confirmations are not persisted.'),
+                          const Text(
+                            'Only the status selection is saved; remarks, GPS, photos and confirmations are not persisted.',
+                          ),
                           Wrap(
                             spacing: 8,
                             children: [
-                              OutlinedButton(onPressed: saving || draftBusy || picking || locating ? null : () => localDraft(false), child: const Text('Save selection')),
-                              TextButton(onPressed: saving || draftBusy || picking || locating ? null : () => localDraft(true), child: const Text('Restore selection')),
+                              OutlinedButton(
+                                onPressed:
+                                    saving || draftBusy || picking || locating
+                                    ? null
+                                    : () => localDraft(false),
+                                child: const Text('Save selection'),
+                              ),
+                              TextButton(
+                                onPressed:
+                                    saving || draftBusy || picking || locating
+                                    ? null
+                                    : () => localDraft(true),
+                                child: const Text('Restore selection'),
+                              ),
                             ],
                           ),
                         ],
@@ -386,7 +408,9 @@ class _UpdateStatusState extends State<UpdateStatus> {
                             ),
                             CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text('I reviewed the original issue'),
+                              title: const Text(
+                                'I reviewed the original issue',
+                              ),
                               value: scopeChecked,
                               onChanged: saving
                                   ? null
@@ -418,7 +442,9 @@ class _UpdateStatusState extends State<UpdateStatus> {
                                   : checkProximity,
                               icon: const Icon(Icons.my_location),
                               label: Text(
-                                locating ? 'Comparing…' : 'Compare GPS location',
+                                locating
+                                    ? 'Comparing…'
+                                    : 'Compare GPS location',
                               ),
                             ),
                             if (proximityNote != null) ...[
@@ -493,7 +519,9 @@ class _UpdateStatusState extends State<UpdateStatus> {
               ActionFooter(
                 children: [
                   FilledButton(
-                    onPressed: saving || picking || locating || draftBusy ? null : save,
+                    onPressed: saving || picking || locating || draftBusy
+                        ? null
+                        : save,
                     child: Text(
                       saving
                           ? 'Saving...'
