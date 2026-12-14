@@ -215,11 +215,38 @@ class _AdminDashboardState extends State<AdminDashboard>
                   style: theme.labelLarge?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 4),
-                Text('Maintenance overview', style: theme.headlineSmall),
-                const SizedBox(height: 4),
-                Text(
-                  'Welcome, ${widget.profile['full_name']}',
-                  style: theme.bodyMedium?.copyWith(color: AppTheme.muted),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppTheme.navy, AppTheme.blue],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('MAINTENANCE COMMAND CENTRE',
+                        style: theme.labelMedium?.copyWith(color: Colors.white70, letterSpacing: 1)),
+                      const SizedBox(height: 8),
+                      Text('Welcome, ${widget.profile['full_name']}',
+                        style: theme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 10),
+                      Text(
+                        '${(stats['pending'] as num).toInt() + (stats['in_progress'] as num).toInt()} reports awaiting completion',
+                        style: theme.bodyLarge?.copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(
+                        value: (stats['total'] as num) == 0 ? 0 : ((stats['resolved'] as num) / (stats['total'] as num)).clamp(0.0, 1.0).toDouble(),
+                        color: Colors.white,
+                        backgroundColor: Colors.white24,
+                      ),
+                      const SizedBox(height: 6),
+                      Text('${stats['resolved']} of ${stats['total']} reports resolved',
+                        style: theme.labelMedium?.copyWith(color: Colors.white)),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Card(
@@ -239,6 +266,23 @@ class _AdminDashboardState extends State<AdminDashboard>
                 ),
                 const SizedBox(height: 12),
                 _AttentionSummary(stats),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => widget.onOpenReports('Pending'),
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: const Text('Assign pending'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => widget.onOpenReports('In Progress'),
+                      icon: const Icon(Icons.build_outlined),
+                      label: const Text('Review ongoing'),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -282,7 +326,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                 const SizedBox(height: 16),
                 Section(
                   'Recent activity',
-                  ActivityList(activity.take(3).toList()),
+                  ActivityList(activity.take(8).toList()),
                 ),
               ],
             ),
