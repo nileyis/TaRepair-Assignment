@@ -1,0 +1,114 @@
+import 'dart:convert';
+
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../models/report.dart';
+
+class AdminLocalStore {
+  AdminLocalStore._();
+  static final instance = AdminLocalStore._();
+  Future<Database>? _opening;
+
+  Future<Database> get _db => _opening ??= _open();
+
+  Future<Database> _open() async => openDatabase(
+    p.join(await getDatabasesPath(), 'tarepair_admin_v1.db'),
+    version: 1,
+    onCreate: (db, _) async {
+      await db.execute(
+        'CREATE TABLE snapshots (account TEXT PRIMARY KEY, '
+        'saved_at TEXT NOT NULL, payload TEXT NOT NULL)',
+      );
+      await db.execute(
+        'CREATE TABLE assignment_drafts (account TEXT NOT NULL, '
+        'report_id TEXT NOT NULL, report_version TEXT NOT NULL, '
+        'team TEXT, priority TEXT NOT NULL, deadline TEXT, '
+        'saved_at TEXT NOT NULL, PRIMARY KEY(account, report_id))',
+      );
+    },
+  );
+
+  Future<void> saveSnapshot(String account, Data aggregates) async {
+    final db = await _db;
+    await db.insert('snapshots', {
+      'account': account,
+      'saved_at': DateTime.now().toUtc().toIso8601String(),
+      'payload': jsonEncode(aggregates),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<Data?> snapshot(String account) async {
+    final rows = await (await _db).query(
+      'snapshots',
+      where: 'account = ?',
+      whereArgs: [account],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    final saved = DateTime.parse(row['saved_at'] as String);
+    if (DateTime.now().toUtc().difference(saved) > const Duration(days: 1)) {
+      return null;
+    }
+    return {
+      ...Map<String, dynamic>.from(
+        jsonDecode(row['payload'] as String) as Map,
+      ),
+      'saved_at': row['saved_at'],
+    };
+  }
+
+  Future<void> saveAssignment({
+    required String account,
+    required Report report,
+    required String? team,
+    required String priority,
+    required DateTime? deadline,
+  }) async {
+    await (await _db).insert('assignment_drafts', {
+      'account': account,
+      'report_id': report.id,
+      'report_version': report.version,
+      'team': team,
+      'priority': priority,
+      'deadline': deadline == null ? null : dateOnly(deadline),
+      'saved_at': DateTime.now().toUtc().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<Data?> assignment(String account, Report report) async {
+    final rows = await (await _db).query(
+      'assignment_drafts',
+      where: 'account = ? AND report_id = ?',
+      whereArgs: [account, report.id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    final saved = DateTime.parse(row['saved_at'] as String);
+    if (row['report_version'] != report.version ||
+        DateTime.now().toUtc().difference(saved) > const Duration(days: 7)) {
+      await removeAssignment(account, report.id);
+      return null;
+    }
+    return Map<String, dynamic>.from(row);
+  }
+
+  Future<void> removeAssignment(String account, String reportId) async {
+    await (await _db).delete(
+      'assignment_drafts',
+      where: 'account = ? AND report_id = ?',
+      whereArgs: [account, reportId],
+    );
+  }
+
+  Future<void> clear(String account) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      for (final table in ['snapshots', 'assignment_drafts']) {
+        await txn.delete(table, where: 'account = ?', whereArgs: [account]);
+      }
+    });
+  }
+}
