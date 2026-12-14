@@ -24,25 +24,31 @@ minimize open assignments plus twice the overdue count. The administrator must
 review and apply the suggestion. Suggested target days are 0, 1, 3 and 7 for
 Urgent, High, Medium and Low respectively; they are not official deadlines.
 
-The GPS display is a relative north-up coordinate plot, not a basemap. It groups
-positions on approximately 55 m cells near the equator; GPS accuracy and
+The GPS display defaults to a relative north-up coordinate plot. An optional
+online OpenStreetMap basemap is available, with visible attribution. Only map
+area tile requests leave the device; report details are drawn locally. Positions
+are grouped on approximately 55 m cells near the equator; GPS accuracy and
 overlapping markers limit interpretation. Repeated issue groups use normalized
-recorded location and category, not proof of identical faults. The aggregate
-CSV is copied to the device clipboard, not automatically shared or uploaded.
+recorded location and category, not proof of identical faults. Aggregate CSV can be copied to the clipboard. PDF and CSV files can also be
+shared through the Android share sheet. They contain category counts only.
 
 ## Local data
 
-The SQLite database stores category totals and aggregate metrics for up to one
-day, and assignment selections (department, priority, target and expected
-report version) for up to seven days. It does not save student names, report
+The SQLite database stores category totals, aggregate metrics and up to 60
+redacted open-report summaries for up to one day. It stores assignment and
+status selections with expected report version for up to seven days. Saved
+filters and bookmarks are account scoped; bookmarks expire after 30 days. It does not save student names, report
 text, photos, precise coordinates, passwords, tokens or assignment remarks.
+Draft restoration never restores a previous completion confirmation, evidence,
+or GPS comparison. Bookmarked filtering applies to the currently loaded rows.
 Entries are scoped to the authenticated administrator. The application attempts
 to clear entries when the account session ends. Drafts are explicitly saved and
 restored, not automatically submitted. The existing version-checked remote
 assignment RPC remains responsible for authorizing and committing changes.
 
-The decision centre can display aggregate cache data if its network request
-fails while an existing admin workspace session is available. It does not
+The decision centre can display redacted cached summaries if its network request
+fails while an existing admin workspace session is available. A connectivity
+change can refresh the snapshot when the centre is visible. It does not
 bypass online login or role verification at startup.
 
 ## Verification checklist
@@ -70,10 +76,17 @@ bypass online login or role verification at startup.
   trade-offs in the presentation. Identify AI-assisted work accurately under
   the assignment's academic integrity rules.
 
+## Additional verification
+
+- Save and restore report filters, add/remove bookmarks, and check local logout cleanup.
+- Select multiple pending reports; approve each suggested assignment and check individual results after a conflict or network interruption. Bulk assignments are not one atomic transaction.
+- Compare related reports without merging or deleting any records.
+- Override a recommendation and verify the justification appears in assignment remarks.
+- Restore a status selection and verify that completion checks and evidence must be supplied again.
+- Enable the geographic basemap, inspect attribution and test missing GPS data, filters and offline fallback.
+- Open Android share sheets for both aggregate PDF and CSV; inspect the exported content.
+- Resolve dependencies with flutter pub get and commit the generated lockfile after successful verification.
+
 ## Limitations
 
-Native map tiles, PDF export, native share sheet, background write queues,
-bulk assignment, and durable free-text or photo drafts are not implemented by
-this branch. The original report management and evidence functions remain
-available. Do not treat the new features as production-ready until device,
-authorization and automated checks have passed.
+Automatic background write queues and durable free-text or photo drafts are deliberately not implemented. Administrative writes require fresh online confirmation and server version checks. The new packages must resolve successfully with the project's Flutter beta SDK and Android build tools. Formatting, analyzer, unit tests, Android functionality, accessibility and account-based security checks have not yet been verified for this enhancement. Do not merge until verification passes. No grade is guaranteed. Follow the assignment's academic integrity rules for AI-assisted work.
