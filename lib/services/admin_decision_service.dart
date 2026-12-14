@@ -57,6 +57,15 @@ class DecisionSnapshot {
     'urgent': active.where((r) => r.triage.priority == 'Urgent').length,
     'recurring': recurringIssues(rows.map((r) => r.report)).length,
     'categories': categoryCounts,
+    'report_summaries': [
+      for (final item in active.take(60))
+        {
+          'reference': item.report.reference,
+          'category': categories.contains(item.report.category) ? item.report.category : 'Other',
+          'status': item.report.status,
+          'recommended_priority': item.triage.priority,
+        },
+    ],
   };
 }
 
