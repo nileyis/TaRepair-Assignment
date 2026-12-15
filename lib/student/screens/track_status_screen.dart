@@ -81,7 +81,7 @@ class _TrackStatusScreenState extends State<TrackStatusScreen> {
                 const SizedBox(height: 4),
                 Text(
                   '${report.reference} · ${report.location}',
-                  style: const TextStyle(color: Colors.black54),
+                  style: const TextStyle(),
                 ),
                 const SizedBox(height: 16),
                 Card(
@@ -112,10 +112,7 @@ class _TrackStatusScreenState extends State<TrackStatusScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Current Status',
-                            style: TextStyle(color: Colors.black54),
-                          ),
+                          const Text('Current Status', style: TextStyle()),
                           Text(
                             stage,
                             style: TextStyle(

@@ -170,12 +170,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: const [
           SizedBox(height: 120),
-          Center(
-            child: Text(
-              'No reports found',
-              style: TextStyle(color: Colors.black54),
-            ),
-          ),
+          Center(child: Text('No reports found', style: TextStyle())),
         ],
       );
     }

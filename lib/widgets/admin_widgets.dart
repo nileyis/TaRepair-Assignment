@@ -18,7 +18,7 @@ class StatusBadge extends StatelessWidget {
   const StatusBadge(this.text, {super.key});
   @override
   Widget build(BuildContext context) {
-    final color = switch (text) {
+    final rawColor = switch (text) {
       'Pending' => const Color(0xFF8A5800),
       'In Progress' || 'Medium' => const Color(0xFF1565C0),
       'Resolved' => const Color(0xFF176C37),
@@ -26,6 +26,7 @@ class StatusBadge extends StatelessWidget {
       'Urgent' || 'Overdue' => const Color(0xFFB3261E),
       _ => const Color(0xFF475569),
     };
+    final color = AppTheme.accent(context, rawColor);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: .1),
@@ -52,12 +53,6 @@ class Section extends StatelessWidget {
   const Section(this.title, this.child, {super.key});
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: Color(0xFFE2E8F0)),
-    ),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -107,13 +102,14 @@ class ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final (icon, accent) = switch (report.category) {
+    final (icon, rawAccent) = switch (report.category) {
       'Electrical' => (Icons.bolt_rounded, const Color(0xFF865008)),
       'Plumbing' => (Icons.water_drop_outlined, AppTheme.blue),
       'Cleaning' => (Icons.cleaning_services_outlined, const Color(0xFF176C53)),
       _ => (Icons.build_outlined, AppTheme.navy),
     };
-    final metadataStyle = text.bodySmall?.copyWith(color: AppTheme.muted);
+    final accent = AppTheme.accent(context, rawAccent);
+    final metadataStyle = text.bodySmall?.copyWith();
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
@@ -148,10 +144,7 @@ class ReportCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppTheme.muted,
-                  ),
+                  const Icon(Icons.chevron_right_rounded),
                 ],
               ),
               const SizedBox(height: 9),
@@ -341,9 +334,11 @@ class ActionFooter extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(top: BorderSide(color: AppTheme.border)),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      border: Border(
+        top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
     ),
     child: SafeArea(
       top: false,

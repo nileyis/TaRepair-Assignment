@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_theme.dart';
+
 class StatusBadge extends StatelessWidget {
   final String status;
 
@@ -22,7 +24,7 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = colorFor(status);
+    final color = AppTheme.accent(context, colorFor(status));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(

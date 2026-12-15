@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' as services;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_service.dart';
@@ -32,7 +33,6 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  // 0 to 4: length, capital letter, number, symbol
   int get strength => [
     password.text.length >= 8,
     password.text.contains(RegExp('[A-Z]')),
@@ -64,7 +64,6 @@ class _RegisterPageState extends State<RegisterPage> {
       );
       if (!mounted) return;
       if (result.session == null) {
-        // Email confirmation is on: check the code from the email
         final ok = await navigator.push<bool>(
           MaterialPageRoute(
             builder: (_) => OtpPage(
@@ -76,13 +75,24 @@ class _RegisterPageState extends State<RegisterPage> {
         );
         if (ok != true) return;
       }
-      await widget.auth.signOut(); // back to the login page, fields cleared
+      await widget.auth.signOut();
       messenger.showSnackBar(
         const SnackBar(content: Text('Account created. Please log in.')),
       );
       navigator.popUntil((route) => route.isFirst);
     } catch (e) {
-      if (mounted) snack(context, friendlyAuthError(e));
+      if (mounted) {
+        final message =
+            e is AuthException &&
+                e.message.toLowerCase().contains(
+                  'database error saving new user',
+                )
+            ? 'Registration could not be completed. '
+                  'Your student ID or username may already be registered. '
+                  'Check your details or contact the administrator.'
+            : friendlyAuthError(e);
+        snack(context, message);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -101,6 +111,12 @@ class _RegisterPageState extends State<RegisterPage> {
       controller: controller,
       obscureText: secret && hide,
       keyboardType: type,
+      inputFormatters: controller == studentId
+          ? [
+              services.FilteringTextInputFormatter.digitsOnly,
+              services.LengthLimitingTextInputFormatter(7),
+            ]
+          : null,
       autocorrect: false,
       onChanged: (_) => setState(() {}),
       validator: (v) => check(v?.trim() ?? ''),
@@ -139,10 +155,10 @@ class _RegisterPageState extends State<RegisterPage> {
                   : 'Enter a valid email';
             }, type: TextInputType.emailAddress),
             field(
-              'Student ID (7 digits, optional)',
+              'Student ID (7 digits)',
               Icons.numbers,
               studentId,
-              (v) => v.isEmpty || RegExp(r'^[0-9]{7}$').hasMatch(v)
+              (v) => AuthService.isValidStudentId(v)
                   ? null
                   : 'Student ID must be 7 digits',
               type: TextInputType.number,

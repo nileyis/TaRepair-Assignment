@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auth_widgets.dart';
 
-// Asks for the code from the email. Pops true when it is accepted.
 class OtpPage extends StatefulWidget {
   const OtpPage({
     super.key,

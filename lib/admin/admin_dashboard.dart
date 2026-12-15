@@ -5,6 +5,7 @@ import '../navigation/visible_refresh.dart';
 import '../services/admin_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_widgets.dart';
+import 'admin_decision_center.dart';
 import 'report_details.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -125,6 +126,15 @@ class _AdminDashboardState extends State<AdminDashboard>
       ),
       actions: [
         IconButton(
+          tooltip: 'Decision centre',
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => AdminDecisionCenter(service: service),
+            ),
+          ),
+          icon: const Icon(Icons.insights_outlined),
+        ),
+        IconButton(
           tooltip: 'Sign out',
           onPressed: signOut,
           icon: const Icon(Icons.logout_rounded),
@@ -202,17 +212,94 @@ class _AdminDashboardState extends State<AdminDashboard>
                   ),
                 Text(
                   MaterialLocalizations.of(context).formatFullDate(campusNow()),
-                  style: theme.labelLarge?.copyWith(color: AppTheme.muted),
+                  style: theme.labelLarge?.copyWith(),
                 ),
                 const SizedBox(height: 4),
-                Text('Maintenance overview', style: theme.headlineSmall),
-                const SizedBox(height: 4),
-                Text(
-                  'Welcome, ${widget.profile['full_name']}',
-                  style: theme.bodyMedium?.copyWith(color: AppTheme.muted),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppTheme.navy, AppTheme.blue],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'MAINTENANCE COMMAND CENTRE',
+                        style: theme.labelMedium?.copyWith(
+                          color: Colors.white70,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Welcome, ${widget.profile['full_name']}',
+                        style: theme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '${(stats['pending'] as num).toInt() + (stats['in_progress'] as num).toInt()} reports awaiting completion',
+                        style: theme.bodyLarge?.copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(
+                        value: (stats['total'] as num) == 0
+                            ? 0
+                            : ((stats['resolved'] as num) /
+                                      (stats['total'] as num))
+                                  .clamp(0.0, 1.0)
+                                  .toDouble(),
+                        color: Colors.white,
+                        backgroundColor: Colors.white24,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${stats['resolved']} of ${stats['total']} reports resolved',
+                        style: theme.labelMedium?.copyWith(color: Colors.white),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.insights_outlined),
+                    title: const Text('Maintenance decision centre'),
+                    subtitle: const Text(
+                      'Smart triage, department suggestions and GPS hotspots',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => AdminDecisionCenter(service: service),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 _AttentionSummary(stats),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => widget.onOpenReports('Pending'),
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: const Text('Assign pending'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => widget.onOpenReports('In Progress'),
+                      icon: const Icon(Icons.build_outlined),
+                      label: const Text('Review ongoing'),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -256,7 +343,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                 const SizedBox(height: 16),
                 Section(
                   'Recent activity',
-                  ActivityList(activity.take(3).toList()),
+                  ActivityList(activity.take(8).toList()),
                 ),
               ],
             ),
@@ -373,6 +460,7 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     child: InkWell(
+      key: ValueKey('dashboard-kpi-$label'),
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Padding(
@@ -382,13 +470,9 @@ class _MetricTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 20, color: color),
+                Icon(icon, size: 20, color: AppTheme.accent(context, color)),
                 const Spacer(),
-                const Icon(
-                  Icons.arrow_outward_rounded,
-                  size: 15,
-                  color: AppTheme.muted,
-                ),
+                const Icon(Icons.arrow_outward_rounded, size: 15),
               ],
             ),
             const SizedBox(height: 7),

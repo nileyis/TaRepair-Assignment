@@ -8,7 +8,7 @@ enum _StepState { done, current, upcoming }
 
 int reachedStep(StudentReport report, List<TimelineEntry> entries) {
   if (report.isResolved) return trackingSteps.length - 1;
-  var reached = report.status == 'In Progress' ? 1 : 0;
+  var reached = report.status == 'In Progress' ? 2 : 0;
   for (final entry in entries) {
     if (entry.stepIndex > reached) reached = entry.stepIndex;
   }
@@ -41,6 +41,21 @@ class StatusTimeline extends StatelessWidget {
     'The issue has been fixed.',
   ];
 
+  DateTime? _firstAssignmentDate() {
+    DateTime? first;
+
+    for (final entry in entries) {
+      if (entry.activityType == 'Maintenance Assigned' &&
+          entry.newStatus == 'In Progress') {
+        if (first == null || entry.createdAt.isBefore(first)) {
+          first = entry.createdAt;
+        }
+      }
+    }
+
+    return first;
+  }
+
   TimelineEntry? _latestFor(int step) {
     TimelineEntry? found;
     for (final entry in entries) {
@@ -63,7 +78,12 @@ class StatusTimeline extends StatelessWidget {
             fallbackNote: i == 3 && report.completionRemarks != null
                 ? report.completionRemarks!
                 : _defaultNotes[i],
-            fallbackDate: i == 0 ? report.createdAt : null,
+            fallbackDate: switch (i) {
+              0 => report.createdAt,
+              2 => report.status != 'Pending' ? _firstAssignmentDate() : null,
+              3 => report.resolvedAt,
+              _ => null,
+            },
             state: i < current || report.isResolved
                 ? _StepState.done
                 : i == current
@@ -114,11 +134,7 @@ class _TimelineStep extends StatelessWidget {
           ),
         );
       case _StepState.upcoming:
-        return const Icon(
-          Icons.radio_button_unchecked,
-          color: Colors.black26,
-          size: 26,
-        );
+        return const Icon(Icons.radio_button_unchecked, size: 26);
     }
   }
 
@@ -148,7 +164,7 @@ class _TimelineStep extends StatelessWidget {
                       width: 2,
                       color: state == _StepState.done
                           ? Colors.green
-                          : Colors.black12,
+                          : Theme.of(context).colorScheme.outlineVariant,
                     ),
                   ),
               ],
@@ -166,22 +182,21 @@ class _TimelineStep extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: upcoming
-                          ? Colors.black38
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
                           : state == _StepState.current
                           ? primary
-                          : Colors.black87,
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    date,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
+                  Text(date, style: const TextStyle(fontSize: 12)),
                   Text(
                     note,
                     style: TextStyle(
                       fontSize: 13,
-                      color: upcoming ? Colors.black38 : Colors.black87,
+                      color: upcoming
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ],

@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/student_report.dart';
-import '../models/timeline_entry.dart';
+
 import '../providers/student_report_provider.dart';
 import '../widgets/report_card.dart';
 import '../widgets/report_photo.dart';
 import '../widgets/status_badge.dart';
-import '../widgets/status_timeline.dart';
+
 import 'track_status_screen.dart';
 
 class ReportDetailsScreen extends StatefulWidget {
@@ -21,15 +21,6 @@ class ReportDetailsScreen extends StatefulWidget {
 }
 
 class _ReportDetailsScreenState extends State<ReportDetailsScreen> {
-  Future<List<TimelineEntry>>? _timeline;
-  DateTime? _loadedVersion;
-
-  void _loadTimelineIfChanged(StudentReport report) {
-    if (_timeline != null && _loadedVersion == report.updatedAt) return;
-    _loadedVersion = report.updatedAt;
-    _timeline = context.read<StudentReportProvider>().timelineFor(report.id);
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<StudentReportProvider>();
@@ -41,7 +32,6 @@ class _ReportDetailsScreenState extends State<ReportDetailsScreen> {
         body: const Center(child: Text('Report not found')),
       );
     }
-    _loadTimelineIfChanged(report);
 
     final reportedOn = report.createdAt == null
         ? '-'
@@ -104,7 +94,7 @@ class _ReportDetailsScreenState extends State<ReportDetailsScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(Icons.people_outline, size: 20, color: Colors.black54),
+              const Icon(Icons.people_outline, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -114,20 +104,6 @@ class _ReportDetailsScreenState extends State<ReportDetailsScreen> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Progress Timeline',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          FutureBuilder<List<TimelineEntry>>(
-            future: _timeline,
-            builder: (context, snapshot) => StatusTimeline(
-              report: report,
-              entries: snapshot.data ?? const [],
-              showUpcoming: false,
-            ),
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
@@ -166,10 +142,7 @@ class _PhotoHeader extends StatelessWidget {
           children: [
             Icon(categoryIcon(report.category), size: 56, color: primary),
             const SizedBox(height: 8),
-            const Text(
-              'No photo added',
-              style: TextStyle(color: Colors.black54),
-            ),
+            const Text('No photo added', style: TextStyle()),
           ],
         ),
       );
@@ -197,11 +170,9 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: Colors.black54),
+          Icon(icon, size: 18),
           const SizedBox(width: 8),
-          Expanded(
-            child: Text(text, style: const TextStyle(color: Colors.black87)),
-          ),
+          Expanded(child: Text(text, style: const TextStyle())),
         ],
       ),
     );

@@ -136,7 +136,7 @@ class _OperationsViewState extends State<OperationsView>
       children: [
         Text(title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 6),
-        Text(subtitle, style: const TextStyle(color: AppTheme.muted)),
+        Text(subtitle, style: const TextStyle()),
       ],
     ),
   );
@@ -192,7 +192,10 @@ class _OperationsViewState extends State<OperationsView>
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.business_outlined, color: AppTheme.blue),
+                    Icon(
+                      Icons.business_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -312,8 +315,10 @@ class _OperationsViewState extends State<OperationsView>
                               height: 4 + 78 * counts[i] / peak,
                               decoration: BoxDecoration(
                                 color: counts[i] == 0
-                                    ? AppTheme.border
-                                    : AppTheme.blue,
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant
+                                    : Theme.of(context).colorScheme.primary,
                                 borderRadius: BorderRadius.circular(5),
                               ),
                             ),
@@ -335,6 +340,39 @@ class _OperationsViewState extends State<OperationsView>
     );
   }
 
+  Widget departmentPerformance(List<Report> rows) {
+    final groups = <String, List<Report>>{};
+    for (final report in rows) {
+      groups.putIfAbsent(report.team ?? 'Unassigned', () => []).add(report);
+    }
+    final names = groups.keys.toList()..sort();
+    return Section(
+      'Department performance',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Based on current assignment of reports in the selected period.',
+          ),
+          if (names.isEmpty) const Text('No reports in this period.'),
+          for (final name in names)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(name),
+              subtitle: Text(
+                '${groups[name]!.where((r) => r.overdue).length} overdue · '
+                '${groups[name]!.length} total',
+              ),
+              trailing: Text(
+                '${groups[name]!.where((r) => r.status == 'Resolved').length}'
+                '/${groups[name]!.length} resolved',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> insights(List<Report> rows) {
     final resolved = rows.where((r) => r.status == 'Resolved').length;
     final rate = rows.isEmpty ? 0 : (resolved * 100 / rows.length).round();
@@ -343,6 +381,15 @@ class _OperationsViewState extends State<OperationsView>
         .map((r) => r.resolutionMinutes)
         .whereType<int>()
         .toList();
+    durations.sort();
+    final middle = durations.length ~/ 2;
+    final median = durations.isEmpty
+        ? '—'
+        : formatDuration(
+            durations.length.isOdd
+                ? durations[middle]
+                : ((durations[middle - 1] + durations[middle]) / 2).round(),
+          );
     final dated = completed.where((r) => r.completedOnTime != null).toList();
     final onTime = dated.where((r) => r.completedOnTime == true).length;
     final average = durations.isEmpty
@@ -384,6 +431,8 @@ class _OperationsViewState extends State<OperationsView>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Average resolution: $average'),
+            const SizedBox(height: 6),
+            Text('Median resolution: $median'),
             const SizedBox(height: 8),
             Text(
               dated.isEmpty
@@ -399,6 +448,8 @@ class _OperationsViewState extends State<OperationsView>
       breakdown('Report categories', countBy(rows, (r) => r.category)),
       const SizedBox(height: 12),
       breakdown('Campus locations', countBy(rows, (r) => r.location)),
+      const SizedBox(height: 12),
+      departmentPerformance(rows),
       const SizedBox(height: 12),
       submissionTrend(rows),
     ];

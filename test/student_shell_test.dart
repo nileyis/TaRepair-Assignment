@@ -71,7 +71,11 @@ void main() {
 
     expect(_tab('Profile'), findsOneWidget);
 
-    await tester.tap(_tab('Notifications'));
+    expect(_tab('Alerts'), findsNothing);
+    expect(_tab('Notifications'), findsNothing);
+    expect(find.byTooltip('Sign out'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Notifications'));
     await tester.pumpAndSettle();
     expect(find.byType(NotificationsScreen), findsOneWidget);
     expect(
@@ -81,6 +85,9 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
 
     await tester.tap(_tab('Settings'));
     await tester.pumpAndSettle();

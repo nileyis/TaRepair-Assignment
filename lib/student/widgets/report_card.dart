@@ -45,7 +45,6 @@ class ReportCard extends StatelessWidget {
             Icon(
               report.confirmedByMe ? Icons.thumb_up : Icons.thumb_up_outlined,
               size: 15,
-              color: Colors.black45,
             ),
             const SizedBox(width: 4),
             Text(
@@ -54,7 +53,7 @@ class ReportCard extends StatelessWidget {
                   : report.confirmedByMe
                   ? '$count · You said Me too'
                   : count,
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: const TextStyle(fontSize: 12),
             ),
           ],
         ),
@@ -112,27 +111,17 @@ class ReportCard extends StatelessWidget {
                       report.location,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      date,
-                      style: const TextStyle(
-                        color: Colors.black45,
-                        fontSize: 12,
-                      ),
-                    ),
+                    Text(date, style: const TextStyle(fontSize: 12)),
                     if (showMeToo) _buildMeToo(),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               StatusBadge(report.status),
-              if (onTap != null)
-                const Icon(Icons.chevron_right, color: Colors.black38),
+              if (onTap != null) const Icon(Icons.chevron_right),
             ],
           ),
         ),
