@@ -13,12 +13,10 @@ String _two(int n) => n.toString().padLeft(2, '0');
 String _date(DateTime d) => '${_two(d.day)}/${_two(d.month)}/${d.year}';
 String _dateTime(DateTime d) => '${_date(d)} ${_two(d.hour)}:${_two(d.minute)}';
 
-// Profile for students and admins (same screen, the role comes from the database)
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.auth, this.embedded = false});
 
   final AuthService auth;
-  // true when shown as a tab (no top bar of its own)
   final bool embedded;
 
   @override
@@ -408,7 +406,6 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     if (picked != null && mounted) setState(() => birthday = picked);
   }
 
-  // Uploads into the user's own folder in the avatars bucket
   Future<String> uploadPhoto() async {
     final bytes = newPhotoBytes!;
     final extension = newPhoto!.name.split('.').last.toLowerCase();
@@ -640,7 +637,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       await widget.auth.setPassword(password.text);
       try {
         await widget.auth.client.rpc('record_password_change');
-      } catch (_) {} // the record is optional
+      } catch (_) {}
       if (!mounted) return;
       snack(context, 'Password changed.');
       Navigator.pop(context);
@@ -693,7 +690,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   );
 }
 
-// How much of the profile is filled in
 class CompletionCard extends StatelessWidget {
   const CompletionCard(this.p, {super.key});
 
@@ -728,7 +724,6 @@ class CompletionCard extends StatelessWidget {
   }
 }
 
-// Account facts: created date, email check, last password change
 class SecurityCard extends StatelessWidget {
   const SecurityCard({
     super.key,
@@ -792,7 +787,6 @@ class SecurityCard extends StatelessWidget {
   }
 }
 
-// Notification settings saved in the user_preferences table
 class PreferencesCard extends StatefulWidget {
   const PreferencesCard({super.key, required this.auth});
 

@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../theme/app_theme.dart';
 
-// Banner at the top of the login screens (full width, so it stays centred)
 class AuthHeader extends StatelessWidget {
   const AuthHeader({
     super.key,
@@ -58,7 +57,6 @@ class AuthHeader extends StatelessWidget {
 void snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-// Turns technical errors into short messages for the user
 String friendlyAuthError(Object e) {
   if (e is AuthException) {
     final m = e.message.toLowerCase();

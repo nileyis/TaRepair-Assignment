@@ -1,6 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-// All Supabase calls for login and user management live here
 class AuthService {
   SupabaseClient get client => Supabase.instance.client;
   static const timeout = Duration(seconds: 25);
@@ -26,7 +25,6 @@ class AuthService {
     return result == true;
   }
 
-  // The person can type a username or an email
   Future<String> emailFor(String identifier) async {
     final id = identifier.trim();
     if (id.contains('@')) return id;
@@ -49,7 +47,7 @@ class AuthService {
     }
     try {
       await client.from('login_history').insert({'user_id': profile['id']});
-    } catch (_) {} // a history failure must never block login
+    } catch (_) {}
   }
 
   Future<AuthResponse> signUp({
@@ -83,7 +81,6 @@ class AuthService {
   Future<void> resendSignupCode(String email) =>
       client.auth.resend(type: OtpType.signup, email: email).timeout(timeout);
 
-  // Forgot password: a code is emailed, then the new password is set
   Future<void> sendResetCode(String email) => client.auth
       .signInWithOtp(email: email.trim(), shouldCreateUser: false)
       .timeout(timeout);

@@ -74,7 +74,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => busy = true);
     try {
       await widget.auth.signIn(identifier.text, password.text);
-      attempts = 0; // the gate now opens the right module
+      attempts = 0;
     } catch (e) {
       attempts++;
       if (attempts >= 3) {

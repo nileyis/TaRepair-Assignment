@@ -33,7 +33,6 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  // 0 to 4: length, capital letter, number, symbol
   int get strength => [
     password.text.length >= 8,
     password.text.contains(RegExp('[A-Z]')),
@@ -65,7 +64,6 @@ class _RegisterPageState extends State<RegisterPage> {
       );
       if (!mounted) return;
       if (result.session == null) {
-        // Email confirmation is on: check the code from the email
         final ok = await navigator.push<bool>(
           MaterialPageRoute(
             builder: (_) => OtpPage(
@@ -77,7 +75,7 @@ class _RegisterPageState extends State<RegisterPage> {
         );
         if (ok != true) return;
       }
-      await widget.auth.signOut(); // back to the login page, fields cleared
+      await widget.auth.signOut();
       messenger.showSnackBar(
         const SnackBar(content: Text('Account created. Please log in.')),
       );
