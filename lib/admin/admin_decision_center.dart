@@ -617,7 +617,10 @@ class _LocationPlot extends StatelessWidget {
                   ],
                 ),
                 const SimpleAttributionWidget(
-                  source: Text('© OpenStreetMap contributors'),
+                  source: Text(
+                    '© OpenStreetMap contributors',
+                    style: TextStyle(color: Colors.black87),
+                  ),
                 ),
               ],
             ),
@@ -636,8 +639,10 @@ class _LocationPlot extends StatelessWidget {
               return Container(
                 height: height,
                 decoration: BoxDecoration(
-                  color: AppTheme.border.withValues(alpha: 0.25),
-                  border: Border.all(color: AppTheme.border),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Stack(

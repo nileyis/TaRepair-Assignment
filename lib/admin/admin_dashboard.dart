@@ -212,7 +212,7 @@ class _AdminDashboardState extends State<AdminDashboard>
                   ),
                 Text(
                   MaterialLocalizations.of(context).formatFullDate(campusNow()),
-                  style: theme.labelLarge?.copyWith(color: AppTheme.muted),
+                  style: theme.labelLarge?.copyWith(),
                 ),
                 const SizedBox(height: 4),
                 Container(
@@ -470,13 +470,9 @@ class _MetricTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 20, color: color),
+                Icon(icon, size: 20, color: AppTheme.accent(context, color)),
                 const Spacer(),
-                const Icon(
-                  Icons.arrow_outward_rounded,
-                  size: 15,
-                  color: AppTheme.muted,
-                ),
+                const Icon(Icons.arrow_outward_rounded, size: 15),
               ],
             ),
             const SizedBox(height: 7),

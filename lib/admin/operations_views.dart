@@ -136,7 +136,7 @@ class _OperationsViewState extends State<OperationsView>
       children: [
         Text(title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 6),
-        Text(subtitle, style: const TextStyle(color: AppTheme.muted)),
+        Text(subtitle, style: const TextStyle()),
       ],
     ),
   );
@@ -192,7 +192,10 @@ class _OperationsViewState extends State<OperationsView>
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.business_outlined, color: AppTheme.blue),
+                    Icon(
+                      Icons.business_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -312,8 +315,10 @@ class _OperationsViewState extends State<OperationsView>
                               height: 4 + 78 * counts[i] / peak,
                               decoration: BoxDecoration(
                                 color: counts[i] == 0
-                                    ? AppTheme.border
-                                    : AppTheme.blue,
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant
+                                    : Theme.of(context).colorScheme.primary,
                                 borderRadius: BorderRadius.circular(5),
                               ),
                             ),

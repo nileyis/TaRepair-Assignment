@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/appearance.dart';
 import 'auth_service.dart';
 import 'auth_widgets.dart';
 
@@ -128,7 +129,7 @@ class _ProfilePageState extends State<ProfilePage> {
     margin: const EdgeInsets.only(bottom: 8),
     child: ListTile(
       leading: Icon(icon, color: AppTheme.blue),
-      title: Text(label, style: const TextStyle(color: AppTheme.muted)),
+      title: Text(label, style: const TextStyle()),
       subtitle: Text(
         (value == null || value.isEmpty) ? '—' : value,
         style: Theme.of(context).textTheme.titleMedium,
@@ -228,10 +229,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Icons.email_outlined,
                     color: AppTheme.blue,
                   ),
-                  title: const Text(
-                    'Email',
-                    style: TextStyle(color: AppTheme.muted),
-                  ),
+                  title: const Text('Email', style: TextStyle()),
                   subtitle: Text(
                     '${p['email'] ?? widget.auth.client.auth.currentUser?.email ?? '—'}',
                     style: Theme.of(context).textTheme.titleMedium,
@@ -275,6 +273,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 16),
               SecurityCard(auth: widget.auth, profile: p, verified: verified),
               PreferencesCard(auth: widget.auth),
+              const AppearanceCard(),
               Card(
                 child: ExpansionTile(
                   leading: const Icon(Icons.history, color: AppTheme.blue),

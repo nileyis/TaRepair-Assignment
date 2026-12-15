@@ -67,10 +67,7 @@ class _ReportDetailsState extends State<ReportDetails>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
-        ),
+        Text(label, style: const TextStyle(fontSize: 12)),
         Text(value?.toString() ?? 'Not provided'),
       ],
     ),

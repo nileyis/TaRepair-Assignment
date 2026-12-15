@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/appearance.dart';
 import 'auth_service.dart';
 import 'auth_widgets.dart';
 import 'forgot_password_page.dart';
@@ -60,7 +61,11 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> login() async {
-    if (busy || !form.currentState!.validate()) return;
+    if (busy) {
+      return;
+    }
+    final valid = form.currentState!.validate();
+    if (!valid) return;
     final wait = lockedUntil?.difference(DateTime.now()).inSeconds ?? 0;
     if (wait > 0) {
       snack(context, 'Too many attempts. Try again in $wait seconds.');
@@ -98,7 +103,10 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('TARepair')),
+    appBar: AppBar(
+      title: const Text('TARepair'),
+      actions: const [AppearanceButton()],
+    ),
     body: SafeArea(
       child: Form(
         key: form,

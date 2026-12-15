@@ -10,7 +10,6 @@ import '../admin/reports_list.dart';
 import '../models/report.dart';
 import '../services/admin_local_store.dart';
 import '../services/admin_service.dart';
-import '../theme/app_theme.dart';
 
 class AdminWorkspace extends StatefulWidget {
   const AdminWorkspace({
@@ -138,8 +137,12 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppTheme.border)),
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
         ),
         child: NavigationBar(
           selectedIndex: selectedTab,

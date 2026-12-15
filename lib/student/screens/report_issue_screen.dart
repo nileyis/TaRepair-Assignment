@@ -581,7 +581,7 @@ class _SimilarReports extends StatelessWidget {
           const SizedBox(height: 2),
           const Text(
             'If one of these is your issue, tap Me too instead of reporting it again.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(fontSize: 12),
           ),
           const SizedBox(height: 8),
           for (final report in matches.take(3))
@@ -616,9 +616,9 @@ class _AddPhotoTile extends StatelessWidget {
         height: 80,
         margin: const EdgeInsets.only(right: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade400),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
         ),
         child: const Icon(Icons.add, size: 32),
       ),

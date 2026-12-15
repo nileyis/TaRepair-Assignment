@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' as services;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_service.dart';
@@ -82,7 +83,18 @@ class _RegisterPageState extends State<RegisterPage> {
       );
       navigator.popUntil((route) => route.isFirst);
     } catch (e) {
-      if (mounted) snack(context, friendlyAuthError(e));
+      if (mounted) {
+        final message =
+            e is AuthException &&
+                e.message.toLowerCase().contains(
+                  'database error saving new user',
+                )
+            ? 'Registration could not be completed. '
+                  'Your student ID or username may already be registered. '
+                  'Check your details or contact the administrator.'
+            : friendlyAuthError(e);
+        snack(context, message);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -101,6 +113,12 @@ class _RegisterPageState extends State<RegisterPage> {
       controller: controller,
       obscureText: secret && hide,
       keyboardType: type,
+      inputFormatters: controller == studentId
+          ? [
+              services.FilteringTextInputFormatter.digitsOnly,
+              services.LengthLimitingTextInputFormatter(7),
+            ]
+          : null,
       autocorrect: false,
       onChanged: (_) => setState(() {}),
       validator: (v) => check(v?.trim() ?? ''),
@@ -139,10 +157,10 @@ class _RegisterPageState extends State<RegisterPage> {
                   : 'Enter a valid email';
             }, type: TextInputType.emailAddress),
             field(
-              'Student ID (7 digits, optional)',
+              'Student ID (7 digits)',
               Icons.numbers,
               studentId,
-              (v) => v.isEmpty || RegExp(r'^[0-9]{7}$').hasMatch(v)
+              (v) => AuthService.isValidStudentId(v)
                   ? null
                   : 'Student ID must be 7 digits',
               type: TextInputType.number,

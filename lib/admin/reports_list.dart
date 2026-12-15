@@ -7,7 +7,6 @@ import '../navigation/visible_refresh.dart';
 import '../services/admin_service.dart';
 import '../services/admin_local_store.dart';
 import 'bulk_assignment.dart';
-import '../theme/app_theme.dart';
 import '../widgets/admin_widgets.dart';
 import 'report_details.dart';
 
@@ -634,7 +633,7 @@ class _ReportsListState extends State<ReportsList>
               ),
             ),
             const SizedBox(height: 6),
-            const Divider(height: 1, color: AppTheme.border),
+            const Divider(height: 1),
             Expanded(
               child: failed
                   ? ErrorState(reload)
