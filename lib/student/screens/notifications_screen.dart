@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as app;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -61,12 +62,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _reload() {
     if (!mounted) return;
-    setState(() => _notifications = _loadAndMarkNotificationsRead());
+    final request = _loadAndMarkNotificationsRead();
+    setState(() {
+      _notifications = request;
+    });
   }
 
   Future<void> _refresh() async {
     final request = _loadAndMarkNotificationsRead();
-    setState(() => _notifications = request);
+    setState(() {
+      _notifications = request;
+    });
     await request;
   }
 
@@ -91,11 +97,39 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Localizations.override(
-    context: context,
-    delegates: const [DefaultMaterialLocalizations.delegate],
-    child: ScaffoldMessenger(key: _messengerKey, child: _buildPage()),
-  );
+  Widget build(BuildContext context) {
+    final parent = app.Theme.of(context);
+    final dark = parent.brightness == Brightness.dark;
+
+    final colors =
+        ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2456CC),
+          brightness: parent.brightness,
+        ).copyWith(
+          primary: parent.colorScheme.primary,
+          surface: parent.colorScheme.surface,
+          onSurface: parent.colorScheme.onSurface,
+          onSurfaceVariant: parent.colorScheme.onSurfaceVariant,
+        );
+
+    return Theme(
+      data: ThemeData(
+        useMaterial3: true,
+        colorScheme: colors,
+        scaffoldBackgroundColor: parent.scaffoldBackgroundColor,
+        appBarTheme: AppBarTheme(
+          backgroundColor: dark ? const Color(0xFF1B2638) : Colors.white,
+          foregroundColor: colors.onSurface,
+          surfaceTintColor: Colors.transparent,
+        ),
+      ),
+      child: Localizations.override(
+        context: context,
+        delegates: const [DefaultMaterialLocalizations.delegate],
+        child: ScaffoldMessenger(key: _messengerKey, child: _buildPage()),
+      ),
+    );
+  }
 
   Widget _buildPage() => Scaffold(
     appBar: AppBar(

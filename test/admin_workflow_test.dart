@@ -11,6 +11,8 @@ import 'package:tarepair/models/report.dart';
 import 'package:tarepair/services/admin_service.dart';
 
 class TestAdminService extends AdminService {
+  @override
+  String? get currentAccountId => null;
   final changes = StreamController<void>.broadcast();
   String status = 'Pending';
   String lastSearch = '';
@@ -96,7 +98,10 @@ class TestAdminService extends AdminService {
     XFile? image,
   ) async {
     expect(resolve, isTrue);
-    expect(remarks, 'Projector replaced');
+    expect(
+      remarks,
+      'Projector replaced\nAdmin checks: scope reviewed; completion confirmed.',
+    );
     resolutions++;
     status = 'Resolved';
   }
@@ -121,9 +126,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Welcome, Demo Administrator'), findsOneWidget);
-    await tester.tap(
-      find.widgetWithText(InkWell, 'Pending').hitTestable().first,
+    final pendingTile = find.byKey(const ValueKey('dashboard-kpi-Pending'));
+
+    await tester.scrollUntilVisible(
+      pendingTile,
+      120,
+      scrollable: find.byType(Scrollable).first,
     );
+
+    await tester.pumpAndSettle();
+
+    expect(pendingTile, findsOneWidget);
+
+    await Scrollable.ensureVisible(tester.element(pendingTile), alignment: 0.5);
+
+    await tester.pumpAndSettle();
+
+    expect(pendingTile.hitTestable(), findsOneWidget);
+    await tester.tap(pendingTile);
     await tester.pumpAndSettle();
     expect(find.text('Pending (1)'), findsOneWidget);
     final pending = tester.widget<ChoiceChip>(
@@ -137,7 +157,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(NavigationDestination, 'Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Maintenance overview'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('MAINTENANCE COMMAND CENTRE'),
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('MAINTENANCE COMMAND CENTRE'), findsOneWidget);
     await tester.tap(find.widgetWithText(NavigationDestination, 'Reports'));
     await tester.pumpAndSettle();
 
@@ -245,6 +270,23 @@ void main() {
     await tester.tap(find.text('Resolve'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Projector replaced');
+    final scopeCheck = find.widgetWithText(
+      CheckboxListTile,
+      'I reviewed the original issue',
+    );
+    await tester.ensureVisible(scopeCheck);
+    await tester.tap(scopeCheck);
+    await tester.pumpAndSettle();
+
+    final outcomeCheck = find.widgetWithText(
+      CheckboxListTile,
+      'I confirmed completion',
+    );
+    await tester.ensureVisible(outcomeCheck);
+    await tester.tap(outcomeCheck);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Resolve report'));
     await tester.tap(find.text('Resolve report'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm'));

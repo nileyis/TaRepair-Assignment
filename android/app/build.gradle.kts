@@ -13,6 +13,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
     defaultConfig {
         applicationId = "my.edu.tarepair"
         minSdk = flutter.minSdkVersion

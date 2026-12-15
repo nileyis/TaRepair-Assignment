@@ -33,9 +33,13 @@ class _AuthGateState extends State<AuthGate> {
   Future<Map<String, dynamic>?> load() => auth.currentProfile();
 
   void reload() {
-    if (mounted) {
-      setState(() => profile = load());
-    }
+    if (!mounted) return;
+
+    final nextProfile = load();
+
+    setState(() {
+      profile = nextProfile;
+    });
   }
 
   @override

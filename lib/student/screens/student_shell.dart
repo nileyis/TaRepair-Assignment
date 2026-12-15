@@ -86,12 +86,84 @@ class _StudentShellState extends State<StudentShell> {
     _openedTabs.add(index);
   });
 
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsScreen(
+          onNotificationsRead: () {
+            unawaited(_refreshUnreadNotifications());
+          },
+        ),
+      ),
+    );
+
+    if (mounted) {
+      await _refreshUnreadNotifications();
+    }
+  }
+
+  Future<void> _signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('Are you sure you want to sign out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to sign out. Please try again.')),
+      );
+    }
+  }
+
+  PreferredSizeWidget _studentHeader() => AppBar(
+    automaticallyImplyLeading: false,
+    title: const Text('TARepair'),
+    actions: [
+      IconButton(
+        tooltip: 'Notifications',
+        onPressed: _openNotifications,
+        icon: Badge(
+          isLabelVisible: _unreadNotifications > 0,
+          label: Text(
+            _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
+          ),
+          child: const Icon(Icons.notifications_none),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Sign out',
+        onPressed: _signOut,
+        icon: const Icon(Icons.logout_rounded),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final pages = [
       StudentDashboardScreen(
         onReportIssue: () => _goTo(2),
         onViewAll: () => _goTo(1),
+        appBar: _studentHeader(),
       ),
       const MyReportsScreen(),
       ReportIssueScreen(onSubmitted: () => _goTo(1)),
@@ -99,13 +171,6 @@ class _StudentShellState extends State<StudentShell> {
           ? ProfilePage(auth: _auth, embedded: true)
           : const SizedBox.shrink(),
       _openedTabs.contains(4)
-          ? NotificationsScreen(
-              onNotificationsRead: () {
-                if (mounted) setState(() => _unreadNotifications = 0);
-              },
-            )
-          : const SizedBox.shrink(),
-      _openedTabs.contains(5)
           ? const StudentSettingsScreen()
           : const SizedBox.shrink(),
     ];
@@ -135,23 +200,6 @@ class _StudentShellState extends State<StudentShell> {
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profile',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: _unreadNotifications > 0,
-              label: Text(
-                _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
-              ),
-              child: Icon(Icons.notifications_none),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: _unreadNotifications > 0,
-              label: Text(
-                _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
-              ),
-              child: Icon(Icons.notifications),
-            ),
-            label: 'Notifications',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

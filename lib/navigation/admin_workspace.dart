@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:tarepair/auth/auth_service.dart';
 import 'package:tarepair/auth/profile.dart';
@@ -6,8 +8,8 @@ import '../admin/admin_dashboard.dart';
 import '../admin/operations_views.dart';
 import '../admin/reports_list.dart';
 import '../models/report.dart';
+import '../services/admin_local_store.dart';
 import '../services/admin_service.dart';
-import '../theme/app_theme.dart';
 
 class AdminWorkspace extends StatefulWidget {
   const AdminWorkspace({
@@ -30,12 +32,49 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
   int filterRequest = 0;
   final _auth = AuthService();
 
+  StreamSubscription<String?>? _cacheSession;
+  String? _cacheAccount;
+  bool profileOpened = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final account = widget.service.currentAccountId;
+    if (account == null || widget.profile['id'] != account) return;
+
+    _cacheAccount = account;
+
+    _cacheSession = widget.service.accountChanges.listen((_) {
+      if (widget.service.currentAccountId != account) {
+        unawaited(
+          AdminLocalStore.instance.clear(account).catchError((Object _) {}),
+        );
+      }
+    }, onError: (Object _) {});
+  }
+
+  @override
+  void dispose() {
+    final account = _cacheAccount;
+    unawaited(_cacheSession?.cancel());
+
+    if (account != null && widget.service.currentAccountId != account) {
+      unawaited(
+        AdminLocalStore.instance.clear(account).catchError((Object _) {}),
+      );
+    }
+
+    super.dispose();
+  }
+
   void selectTab(int index) {
     if (selectedTab == index) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       selectedTab = index;
       if (index == 1) reportsOpened = true;
+      if (index == 4) profileOpened = true;
     });
   }
 
@@ -88,15 +127,22 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
                 active: selectedTab == index,
               ),
             ),
-          TickerMode(
-            enabled: selectedTab == 4,
-            child: ProfilePage(auth: _auth),
-          ),
+          if (profileOpened)
+            TickerMode(
+              enabled: selectedTab == 4,
+              child: ProfilePage(auth: _auth),
+            )
+          else
+            const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppTheme.border)),
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
         ),
         child: NavigationBar(
           selectedIndex: selectedTab,

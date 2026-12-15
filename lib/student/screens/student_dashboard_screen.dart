@@ -8,11 +8,13 @@ import 'report_details_screen.dart';
 class StudentDashboardScreen extends StatelessWidget {
   final VoidCallback onReportIssue;
   final VoidCallback onViewAll;
+  final PreferredSizeWidget? appBar;
 
   const StudentDashboardScreen({
     super.key,
     required this.onReportIssue,
     required this.onViewAll,
+    this.appBar,
   });
 
   @override
@@ -23,6 +25,7 @@ class StudentDashboardScreen extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
+      appBar: appBar,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: provider.loadReports,
@@ -46,7 +49,7 @@ class StudentDashboardScreen extends StatelessWidget {
                         ),
                         const Text(
                           'Welcome back',
-                          style: TextStyle(color: Colors.black54, fontSize: 12),
+                          style: TextStyle(fontSize: 12),
                         ),
                       ],
                     ),
@@ -67,7 +70,7 @@ class StudentDashboardScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [primary, primary.withValues(alpha: 0.7)],
+                    colors: const [Color(0xFF142956), Color(0xFF2456CC)],
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -159,7 +162,7 @@ class StudentDashboardScreen extends StatelessWidget {
                   child: Center(
                     child: Text(
                       'No reports yet. Tap "Report an Issue" to start.',
-                      style: TextStyle(color: Colors.black54),
+                      style: TextStyle(),
                     ),
                   ),
                 )
@@ -271,10 +274,7 @@ class _StatTile extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                      ),
+                      style: const TextStyle(fontSize: 12),
                     ),
                     Text(
                       '$value',

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/auth_service.dart';
 import '../../auth/profile.dart';
+import '../../theme/appearance.dart';
 
 class StudentSettingsScreen extends StatelessWidget {
   const StudentSettingsScreen({super.key});
@@ -17,6 +18,8 @@ class StudentSettingsScreen extends StatelessWidget {
         const Text('Choose which updates you would like to receive.'),
         const SizedBox(height: 16),
         PreferencesCard(auth: AuthService()),
+        const SizedBox(height: 16),
+        const AppearanceCard(),
       ],
     ),
   );

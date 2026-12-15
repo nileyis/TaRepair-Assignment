@@ -32,8 +32,8 @@ class _ReportPhotoState extends State<ReportPhoto> {
   Widget _placeholder(IconData icon) => Container(
     width: widget.width,
     height: widget.height,
-    color: Colors.grey.shade200,
-    child: Icon(icon, color: Colors.black38),
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: Icon(icon),
   );
 
   @override

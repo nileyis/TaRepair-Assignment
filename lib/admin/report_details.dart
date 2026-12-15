@@ -67,14 +67,105 @@ class _ReportDetailsState extends State<ReportDetails>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
-        ),
+        Text(label, style: const TextStyle(fontSize: 12)),
         Text(value?.toString() ?? 'Not provided'),
       ],
     ),
   );
+  Future<List<Report>> related(Report current) async {
+    final matches = await service.reports(
+      ReportFilter(
+        category: current.category,
+        from: campusNow().subtract(const Duration(days: 89)),
+      ),
+      pages: 10,
+    );
+    String normalize(String value) =>
+        value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    return matches
+        .where(
+          (r) =>
+              r.id != current.id &&
+              normalize(r.location) == normalize(current.location),
+        )
+        .take(12)
+        .toList();
+  }
+
+  Future<void> compareRelated(Report current) async {
+    final matches = related(current);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FutureBuilder<List<Report>>(
+              future: matches,
+              builder: (context, state) {
+                if (state.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state.hasError)
+                  return const Center(
+                    child: Text('Unable to load related reports.'),
+                  );
+                final rows = state.data ?? [];
+                return ListView(
+                  children: [
+                    Text(
+                      'Possible recurring or duplicate issues',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Same normalized location and category in up to 200 recent reports over 90 days. Review the evidence; no records are merged automatically.',
+                    ),
+                    const SizedBox(height: 12),
+                    Text('Selected: ${current.reference} · ${current.title}'),
+                    Text(
+                      '${current.status} · ${displayDate(current.data['created_at'])}',
+                    ),
+                    if (rows.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'No matching reports found in this sample.',
+                        ),
+                      ),
+                    for (final match in rows)
+                      Card(
+                        child: ListTile(
+                          title: Text('${match.reference} · ${match.title}'),
+                          subtitle: Text(
+                            '${match.status} · ${displayDate(match.data['created_at'])}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.pop(sheetContext);
+                            Navigator.of(this.context).push<void>(
+                              MaterialPageRoute(
+                                builder: (_) => ReportDetails(
+                                  service: service,
+                                  reportId: match.id,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> edit(Report r, bool assign) async {
     await Navigator.push(
       context,
@@ -145,6 +236,17 @@ class _ReportDetailsState extends State<ReportDetails>
                         ),
                       ),
                       ReportProgress(r.status),
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.compare_arrows),
+                          title: const Text('Compare related reports'),
+                          subtitle: const Text(
+                            'Check repeated issues at this location',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => compareRelated(r),
+                        ),
+                      ),
                       Card(
                         child: ExpansionTile(
                           title: const Text('Reporter information'),

@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/report.dart';
 import '../navigation/visible_refresh.dart';
 import '../services/admin_service.dart';
-import '../theme/app_theme.dart';
+import '../services/admin_local_store.dart';
+import 'bulk_assignment.dart';
 import '../widgets/admin_widgets.dart';
 import 'report_details.dart';
 
@@ -42,6 +43,12 @@ class _ReportsListState extends State<ReportsList>
   List<Data> teams = [];
   Data counts = {};
   int page = 0, generation = 0;
+  bool preferencesBusy = false;
+  bool selecting = false;
+  final selectedIds = <String>{};
+  Set<String> bookmarked = {};
+  bool bookmarkOnly = false;
+  bool bookmarkBusy = false;
   AdminService get service => widget.service;
   ReportFilter get filter => ReportFilter(
     status: status,
@@ -60,6 +67,7 @@ class _ReportsListState extends State<ReportsList>
     super.initState();
     status = widget.initialStatus;
     reload();
+    unawaited(loadBookmarks());
   }
 
   @override
@@ -116,6 +124,7 @@ class _ReportsListState extends State<ReportsList>
       failed = false;
       if (!preserveRows) {
         rows = [];
+        selectedIds.clear();
         page = 0;
         more = true;
       }
@@ -165,6 +174,136 @@ class _ReportsListState extends State<ReportsList>
         feedback(context, 'Unable to load more reports.');
       }
     }
+  }
+
+  Future<void> loadBookmarks() async {
+    final account = service.currentAccountId;
+    if (account == null) return;
+    try {
+      final ids = await AdminLocalStore.instance.bookmarks(account);
+      if (mounted && service.currentAccountId == account) {
+        setState(() => bookmarked = ids);
+      }
+    } catch (_) {
+      if (mounted) feedback(context, 'Local bookmarks unavailable.');
+    }
+  }
+
+  Future<void> toggleBookmark(Report report) async {
+    final account = service.currentAccountId;
+    if (account == null || bookmarkBusy) return;
+    setState(() => bookmarkBusy = true);
+    try {
+      final marked = !bookmarked.contains(report.id);
+      await AdminLocalStore.instance.setBookmark(account, report.id, marked);
+      if (service.currentAccountId != account) {
+        await AdminLocalStore.instance.clear(account);
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          if (marked) {
+            bookmarked.add(report.id);
+          } else {
+            bookmarked.remove(report.id);
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) feedback(context, 'Unable to update bookmark.');
+    } finally {
+      if (mounted) setState(() => bookmarkBusy = false);
+    }
+  }
+
+  Future<void> saveFilters() async {
+    final account = service.currentAccountId;
+    if (account == null || preferencesBusy) return;
+    setState(() => preferencesBusy = true);
+    try {
+      await AdminLocalStore.instance.savePreferences(account, {
+        'status': status,
+        'category': category,
+        'team': team,
+        'priority': priority,
+        'sort': sort,
+        'overdue': overdue,
+        'urgent': urgent,
+        'from': from?.toIso8601String(),
+        'to': to?.toIso8601String(),
+      });
+      if (service.currentAccountId != account) {
+        await AdminLocalStore.instance.clear(account);
+        return;
+      }
+      if (mounted) feedback(context, 'Filters saved locally.');
+    } catch (_) {
+      if (mounted) feedback(context, 'Could not save filters.');
+    } finally {
+      if (mounted) setState(() => preferencesBusy = false);
+    }
+  }
+
+  Future<void> restoreFilters() async {
+    final account = service.currentAccountId;
+    if (account == null || preferencesBusy) return;
+    setState(() => preferencesBusy = true);
+    try {
+      final saved = await AdminLocalStore.instance.preferences(account);
+      if (!mounted || service.currentAccountId != account) return;
+      if (saved.isEmpty) {
+        feedback(context, 'No saved filters.');
+        return;
+      }
+      String valid(String key, List<String> options) {
+        final value = saved[key];
+        return value is String && options.contains(value) ? value : 'All';
+      }
+
+      debounce?.cancel();
+      setState(() {
+        search.clear();
+        status = valid('status', ['All', ...statuses]);
+        category = valid('category', ['All', ...categories]);
+        team = valid('team', ['All', ...teams.map((t) => t['id'].toString())]);
+        priority = valid('priority', ['All', ...priorities]);
+        final value = saved['sort'];
+        sort = ['Newest', 'Oldest', 'Priority', 'Deadline'].contains(value)
+            ? value as String
+            : 'Newest';
+        overdue = saved['overdue'] == true;
+        urgent = saved['urgent'] == true;
+        from = DateTime.tryParse('${saved['from']}');
+        to = DateTime.tryParse('${saved['to']}');
+        if (from == null || to == null || from!.isAfter(to!)) {
+          from = null;
+          to = null;
+        }
+      });
+      await reload();
+    } catch (_) {
+      if (mounted) feedback(context, 'Could not restore filters.');
+    } finally {
+      if (mounted) setState(() => preferencesBusy = false);
+    }
+  }
+
+  Future<void> openBulk() async {
+    final chosen = rows
+        .where((r) => selectedIds.contains(r.id) && r.status == 'Pending')
+        .toList();
+    if (chosen.isEmpty) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => BulkAssignment(service: service, reports: chosen),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      selectedIds.clear();
+      selecting = false;
+    });
+    await reload();
   }
 
   Future<void> detail(Report r) async {
@@ -334,8 +473,57 @@ class _ReportsListState extends State<ReportsList>
         urgent ||
         from != null ||
         sort != 'Newest';
+    final shown = bookmarkOnly
+        ? rows.where((r) => bookmarked.contains(r.id)).toList()
+        : rows;
     return Scaffold(
-      appBar: AppBar(title: const Text('Maintenance reports')),
+      appBar: AppBar(
+        title: Text(
+          selecting ? 'Select pending reports' : 'Maintenance reports',
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'save') {
+                unawaited(saveFilters());
+              } else if (value == 'restore') {
+                unawaited(restoreFilters());
+              } else if (value == 'bookmarks') {
+                setState(() => bookmarkOnly = !bookmarkOnly);
+              } else {
+                setState(() {
+                  selecting = !selecting;
+                  selectedIds.clear();
+                });
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'save',
+                enabled: !preferencesBusy,
+                child: const Text('Save current filters'),
+              ),
+              PopupMenuItem(
+                value: 'restore',
+                enabled: !preferencesBusy,
+                child: const Text('Restore saved filters'),
+              ),
+              PopupMenuItem(
+                value: 'bookmarks',
+                child: Text(
+                  bookmarkOnly
+                      ? 'Show all loaded reports'
+                      : 'Show bookmarked reports',
+                ),
+              ),
+              PopupMenuItem(
+                value: 'bulk',
+                child: Text(selecting ? 'Cancel selection' : 'Bulk assignment'),
+              ),
+            ],
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -428,15 +616,24 @@ class _ReportsListState extends State<ReportsList>
                 icon: const Icon(Icons.clear_all),
                 label: const Text('Clear advanced filters'),
               ),
+            if (selecting)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: FilledButton.icon(
+                  onPressed: busy || selectedIds.isEmpty ? null : openBulk,
+                  icon: const Icon(Icons.assignment_outlined),
+                  label: Text('Review ${selectedIds.length} selected reports'),
+                ),
+              ),
             if (stale) StaleDataNotice(() => reload(preserveRows: true)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Text(
-                '${rows.length} loaded${more ? " · more available" : ""} · status counts are campus totals',
+                '${shown.length} shown / ${rows.length} loaded${more ? " · more available" : ""} · status counts are campus totals',
               ),
             ),
             const SizedBox(height: 6),
-            const Divider(height: 1, color: AppTheme.border),
+            const Divider(height: 1),
             Expanded(
               child: failed
                   ? ErrorState(reload)
@@ -448,11 +645,11 @@ class _ReportsListState extends State<ReportsList>
                         primary: false,
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(16),
-                        itemCount: rows.isEmpty
-                            ? 1
-                            : rows.length + (busy || more ? 1 : 0),
+                        itemCount: shown.isEmpty
+                            ? 1 + (more && !busy ? 1 : 0)
+                            : shown.length + (busy || more ? 1 : 0),
                         itemBuilder: (context, i) {
-                          if (rows.isEmpty) {
+                          if (shown.isEmpty && i == 0) {
                             return const Padding(
                               padding: EdgeInsets.symmetric(vertical: 52),
                               child: Column(
@@ -464,8 +661,52 @@ class _ReportsListState extends State<ReportsList>
                               ),
                             );
                           }
-                          if (i < rows.length)
-                            return ReportCard(rows[i], () => detail(rows[i]));
+                          if (i < shown.length) {
+                            final report = shown[i];
+                            if (selecting) {
+                              return CheckboxListTile(
+                                value: selectedIds.contains(report.id),
+                                title: Text(report.reference),
+                                subtitle: Text(
+                                  '${report.title} · ${report.status}',
+                                ),
+                                onChanged: report.status != 'Pending'
+                                    ? null
+                                    : (value) => setState(() {
+                                        if (value == true &&
+                                            selectedIds.length < 20) {
+                                          selectedIds.add(report.id);
+                                        } else {
+                                          selectedIds.remove(report.id);
+                                        }
+                                      }),
+                              );
+                            }
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: ReportCard(
+                                    report,
+                                    () => detail(report),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: bookmarked.contains(report.id)
+                                      ? 'Remove bookmark'
+                                      : 'Bookmark report',
+                                  onPressed: bookmarkBusy
+                                      ? null
+                                      : () => toggleBookmark(report),
+                                  icon: Icon(
+                                    bookmarked.contains(report.id)
+                                        ? Icons.bookmark
+                                        : Icons.bookmark_border,
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
                           return Padding(
                             padding: const EdgeInsets.all(12),
                             child: busy

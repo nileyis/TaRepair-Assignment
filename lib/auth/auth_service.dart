@@ -5,6 +5,9 @@ class AuthService {
   SupabaseClient get client => Supabase.instance.client;
   static const timeout = Duration(seconds: 25);
 
+  static bool isValidStudentId(String value) =>
+      RegExp(r'^[0-9]{7}$').hasMatch(value);
+
   Future<Map<String, dynamic>?> currentProfile() async {
     final user = client.auth.currentUser;
     if (user == null) return null;
@@ -54,18 +57,24 @@ class AuthService {
     required String username,
     required String email,
     required String password,
-    String studentId = '',
-  }) => client.auth
-      .signUp(
-        email: email.trim(),
-        password: password,
-        data: {
-          'full_name': fullName.trim(),
-          'username': username.trim().toLowerCase(),
-          if (studentId.trim().isNotEmpty) 'student_id': studentId.trim(),
-        },
-      )
-      .timeout(timeout);
+    required String studentId,
+  }) {
+    if (!isValidStudentId(studentId.trim())) {
+      throw AuthException('Student ID must be exactly 7 digits.');
+    }
+
+    return client.auth
+        .signUp(
+          email: email.trim(),
+          password: password,
+          data: {
+            'full_name': fullName.trim(),
+            'username': username.trim().toLowerCase(),
+            'student_id': studentId.trim(),
+          },
+        )
+        .timeout(timeout);
+  }
 
   Future<void> verifySignupCode(String email, String code) => client.auth
       .verifyOTP(type: OtpType.signup, email: email, token: code.trim())
