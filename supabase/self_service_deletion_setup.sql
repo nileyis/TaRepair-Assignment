@@ -67,7 +67,7 @@ begin
  raise exception 'Unexpected storage ownership'; end if;
  delete from tarepair_private.account_deletion_jobs where user_id=p_user and expires_at<=now();
  insert into tarepair_private.account_deletion_jobs(user_id,expires_at) values(p_user,now()+interval '10 minutes') returning token into v_token;
- return jsonb_build_object('token',v_token,'objects',coalesce((select jsonb_agg(to_jsonb(o)) from tarepair_private.deletion_objects(p_user) o),'[]'::jsonb));
+ return jsonb_build_object('token',v_token,'objects',coalesce((select jsonb_agg(to_jsonb(obj)) from tarepair_private.deletion_objects(p_user) obj),'[]'::jsonb));
 end $$;
 
 create function public.relink_student_account_media(p_user uuid,p_token uuid) returns jsonb
@@ -81,7 +81,7 @@ begin
  update public.reports set image_path=o.destination,updated_at=clock_timestamp() where image_path=o.name;
  update public.reports set completion_image_path=o.destination,updated_at=clock_timestamp() where completion_image_path=o.name;
  end loop;
- return coalesce((select jsonb_agg(to_jsonb(o)) from tarepair_private.deletion_objects(p_user) o),'[]'::jsonb);
+ return coalesce((select jsonb_agg(to_jsonb(obj)) from tarepair_private.deletion_objects(p_user) obj),'[]'::jsonb);
 end $$;
 
 create function public.finish_student_account_deletion(p_user uuid,p_token uuid) returns void
