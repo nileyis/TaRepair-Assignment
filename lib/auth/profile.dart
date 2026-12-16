@@ -234,7 +234,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 16),
               SecurityCard(auth: widget.auth, profile: p, verified: verified),
-              PreferencesCard(auth: widget.auth),
+              if (!isAdmin) PreferencesCard(auth: widget.auth),
               const AppearanceCard(),
               Card(
                 child: ExpansionTile(
@@ -355,7 +355,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       });
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'Unable to complete deletion. Check your connection.');
+        setState(
+          () => error = 'Unable to complete deletion. Check your connection.',
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);

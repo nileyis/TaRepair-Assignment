@@ -31,7 +31,7 @@ class _ReportsListState extends State<ReportsList>
   final search = TextEditingController();
   Timer? debounce;
   late String status;
-  String category = 'All', team = 'All', priority = 'All', sort = 'Newest';
+  String team = 'All', priority = 'All', sort = 'Newest';
   bool overdue = false,
       urgent = false,
       busy = false,
@@ -53,7 +53,6 @@ class _ReportsListState extends State<ReportsList>
   ReportFilter get filter => ReportFilter(
     status: status,
     search: search.text,
-    category: category,
     team: team,
     priority: priority,
     sort: sort,
@@ -88,7 +87,6 @@ class _ReportsListState extends State<ReportsList>
   }
 
   void resetAdvancedFilters() {
-    category = 'All';
     team = 'All';
     priority = 'All';
     sort = 'Newest';
@@ -223,7 +221,6 @@ class _ReportsListState extends State<ReportsList>
     try {
       await AdminLocalStore.instance.savePreferences(account, {
         'status': status,
-        'category': category,
         'team': team,
         'priority': priority,
         'sort': sort,
@@ -264,7 +261,6 @@ class _ReportsListState extends State<ReportsList>
       setState(() {
         search.clear();
         status = valid('status', ['All', ...statuses]);
-        category = valid('category', ['All', ...categories]);
         team = valid('team', ['All', ...teams.map((t) => t['id'].toString())]);
         priority = valid('priority', ['All', ...priorities]);
         final value = saved['sort'];
@@ -337,7 +333,7 @@ class _ReportsListState extends State<ReportsList>
     onChanged: onChange,
   );
   Future<void> filters() async {
-    var cat = category, tm = team, pri = priority, so = sort;
+    var tm = team, pri = priority, so = sort;
     var od = overdue, ur = urgent;
     var start = from, end = to;
     final apply = await showModalBottomSheet<bool>(
@@ -359,11 +355,7 @@ class _ReportsListState extends State<ReportsList>
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 16),
-                selectField('Category', cat, [
-                  'All',
-                  ...categories,
-                ], (v) => local(() => cat = v!)),
-                const SizedBox(height: 10),
+
                 selectField(
                   'Department',
                   tm,
@@ -421,7 +413,6 @@ class _ReportsListState extends State<ReportsList>
                 ),
                 TextButton(
                   onPressed: () => local(() {
-                    cat = 'All';
                     tm = 'All';
                     pri = 'All';
                     so = 'Newest';
@@ -444,7 +435,6 @@ class _ReportsListState extends State<ReportsList>
     );
     if (apply == true && mounted) {
       setState(() {
-        category = cat;
         team = tm;
         priority = pri;
         sort = so;
@@ -466,7 +456,6 @@ class _ReportsListState extends State<ReportsList>
       'Resolved': 'resolved',
     };
     final active =
-        category != 'All' ||
         team != 'All' ||
         priority != 'All' ||
         overdue ||
