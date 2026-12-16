@@ -43,8 +43,10 @@ Deno.serve(async (req) => {
       if (passwordError?.status === 429) return json(429, "Too many attempts. Please try again later.");
       return json(403, "Password verification failed.");
     }
-    if (reauth.user?.factors?.some((factor) => factor.status === "verified")) {
-      await verifier.auth.signOut({ scope: "local" });
+    const hasMfa = reauth.user?.factors?.some((factor) => factor.status === "verified");
+    const { error: revokeError } = await verifier.auth.signOut({ scope: "local" });
+    if (revokeError) return json(503, "Password verification could not finish. Try again.");
+    if (hasMfa) {
       return json(403, "Account deletion requires additional verification for MFA-enabled accounts.");
     }
     const { data: begin, error: beginError } = await admin.rpc("begin_student_account_deletion", { p_user: userId });
@@ -53,11 +55,7 @@ Deno.serve(async (req) => {
     jobToken = job.token;
     for (const object of job.objects) {
       if (!object.destination) continue;
-      const { error } = await admin.storage.from(object.bucket_id).copy(object.name, object.destination);
-      if (error) {
-        const { data, error: existsError } = await admin.storage.from(object.bucket_id).exists(object.destination);
-        if (existsError || !data) return json(503, "Unable to preserve report evidence. Your account has not been deleted.");
-      }
+      await admin.storage.from(object.bucket_id).copy(object.name, object.destination);
     }
     const { data: relink, error: relinkError } = await admin.rpc("relink_student_account_media", { p_user: userId, p_token: jobToken });
     if (relinkError || !Array.isArray(relink)) return json(503, "Unable to preserve report evidence. Your account has not been deleted.");
