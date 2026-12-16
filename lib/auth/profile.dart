@@ -74,53 +74,17 @@ class _ProfilePageState extends State<ProfilePage> {
     navigator.popUntil((route) => route.isFirst);
   }
 
-  Future<void> requestDeletion() async {
-    final reason = TextEditingController();
-    final yes = await showDialog<bool>(
+  Future<void> deleteAccount() async {
+    final client = widget.auth.client;
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) return;
+    final deleted = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Request account deletion'),
-        content: TextField(
-          controller: reason,
-          maxLength: 500,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Reason (optional)',
-            helperText: 'An admin will review your request.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Send request'),
-          ),
-        ],
-      ),
+      barrierDismissible: false,
+      builder: (_) => _DeleteAccountDialog(client: client),
     );
-    final text = reason.text.trim();
-    reason.dispose();
-    if (yes != true || !mounted) return;
-    try {
-      await widget.auth.client.from('account_deletion_requests').insert({
-        'user_id': widget.auth.client.auth.currentUser!.id,
-        'reason': text,
-      });
-      if (mounted) snack(context, 'Request sent. An admin will review it.');
-    } on PostgrestException catch (e) {
-      if (!mounted) return;
-      snack(
-        context,
-        e.code == '23505'
-            ? 'You already have a pending request.'
-            : friendlyAuthError(e),
-      );
-    } catch (e) {
-      if (mounted) snack(context, friendlyAuthError(e));
-    }
+    if (deleted != true || client.auth.currentUser?.id != userId) return;
+    await client.auth.signOut(scope: SignOutScope.local);
   }
 
   Widget tile(IconData icon, String label, String? value) => Card(
@@ -313,20 +277,153 @@ class _ProfilePageState extends State<ProfilePage> {
                   icon: const Icon(Icons.logout_rounded),
                   label: const Text('Sign out'),
                 ),
-              TextButton.icon(
-                onPressed: requestDeletion,
-                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                label: const Text(
-                  'Request account deletion',
-                  style: TextStyle(color: Colors.red),
+              if (p['role'] == 'student' && p['is_active'] == true)
+                TextButton.icon(
+                  onPressed: deleteAccount,
+                  icon: Icon(
+                    Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  label: Text(
+                    'Delete account',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
-              ),
             ],
           );
         },
       ),
     ),
   );
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.client});
+
+  final SupabaseClient client;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final password = TextEditingController();
+  final confirmation = TextEditingController();
+  bool busy = false;
+  String? error;
+
+  @override
+  void dispose() {
+    password.dispose();
+    confirmation.dispose();
+    super.dispose();
+  }
+
+  bool get ready =>
+      password.text.isNotEmpty && confirmation.text.trim() == 'DELETE';
+
+  Future<void> submit() async {
+    if (busy || !ready) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.client.functions.invoke(
+        'delete-student-account',
+        body: {
+          'password': password.text,
+          'confirmation': confirmation.text.trim(),
+        },
+      );
+      if (!mounted) return;
+      if (result.status == 200) {
+        password.clear();
+        Navigator.pop(context, true);
+        return;
+      }
+      setState(() => error = 'Account deletion could not finish. Try again.');
+    } on FunctionException catch (e) {
+      if (!mounted) return;
+      final details = e.details;
+      setState(() {
+        error = details is Map && details['message'] is String
+            ? details['message'] as String
+            : 'Account deletion could not finish. Try again.';
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Unable to complete deletion. Check your connection.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return PopScope(
+      canPop: !busy,
+      child: AlertDialog(
+        title: const Text('Permanently delete account?'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This permanently removes your account, profile, and personal '
+                'account data. Maintenance reports and their evidence are '
+                'retained without your account identity. This cannot be undone.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: password,
+                obscureText: true,
+                enabled: !busy,
+                autocorrect: false,
+                enableSuggestions: false,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Current password',
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: confirmation,
+                enabled: !busy,
+                autocorrect: false,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'Type DELETE'),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Text(error!, style: TextStyle(color: colors.error)),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: busy ? null : () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: busy || !ready ? null : submit,
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            child: Text(busy ? 'Deleting...' : 'Delete account'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class ProfileEditPage extends StatefulWidget {
