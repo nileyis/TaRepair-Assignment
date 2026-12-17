@@ -219,6 +219,28 @@ class AdminService {
         .timeout(timeout);
   }
 
+  Future<void> linkAndAssign(
+    List<Report> reports,
+    String team,
+    String priority,
+    DateTime date,
+  ) async {
+    await client.rpc('link_and_assign_reports', params: {
+      'p_versions': {for (final r in reports) r.id: r.version},
+      'p_team': team,
+      'p_priority': priority,
+      'p_date': dateOnly(date),
+    }).timeout(timeout);
+  }
+
+  Future<List<Report>> linkedReports(String id) async {
+    final result = await client.rpc('linked_report_ids', params: {
+      'p_report': id,
+    }).timeout(timeout);
+    final ids = List<String>.from(result as List);
+    return Future.wait(ids.map(report));
+  }
+
   Future<String> signedImage(String path) => client.storage
       .from('tarepair-media')
       .createSignedUrl(path, 600)
@@ -227,8 +249,11 @@ class AdminService {
     Report r,
     bool resolve,
     String remarks,
-    XFile? image,
-  ) async {
+    XFile? image, {
+    List<Report> linked = const [],
+  }) async {
+    final account = currentAccountId;
+    if (account == null) throw StateError('Session expired');
     String? path;
     if (resolve && image != null) {
       final bytes = await image.readAsBytes();
@@ -266,18 +291,29 @@ class AdminService {
           .timeout(timeout);
     }
     try {
-      await client
-          .rpc(
-            'update_report_status',
-            params: {
-              'p_report': r.id,
-              'p_resolve': resolve,
-              'p_remarks': remarks,
-              'p_image': path,
-              'p_expected': r.version,
-            },
-          )
-          .timeout(timeout);
+      if (currentAccountId != account) throw StateError('Session changed');
+      if (linked.isNotEmpty) {
+        await client.rpc('update_linked_reports', params: {
+          'p_report': r.id,
+          'p_resolve': resolve,
+          'p_remarks': remarks,
+          'p_image': path,
+          'p_versions': {for (final item in linked) item.id: item.version},
+        }).timeout(timeout);
+      } else {
+        await client
+            .rpc(
+              'update_report_status',
+              params: {
+                'p_report': r.id,
+                'p_resolve': resolve,
+                'p_remarks': remarks,
+                'p_image': path,
+                'p_expected': r.version,
+              },
+            )
+            .timeout(timeout);
+      }
     } on PostgrestException {
       if (path != null) {
         try {
