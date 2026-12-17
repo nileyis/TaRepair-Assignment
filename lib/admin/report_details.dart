@@ -34,6 +34,7 @@ class _ReportDetailsState extends State<ReportDetails>
   Future<List<dynamic>> load() => Future.wait([
     service.report(widget.reportId),
     service.activity(reportId: widget.reportId),
+    service.linkedReports(widget.reportId),
   ]);
   @override
   Stream<void> get reportChanges => service.reportChanges;
@@ -166,13 +167,13 @@ class _ReportDetailsState extends State<ReportDetails>
     );
   }
 
-  Future<void> edit(Report r, bool assign) async {
+  Future<void> edit(Report r, bool assign, {List<Report> linked = const []}) async {
     await Navigator.push(
       context,
       MaterialPageRoute<bool>(
         builder: (_) => assign
             ? AssignMaintenance(service: service, report: r)
-            : UpdateStatus(service: service, report: r),
+            : UpdateStatus(service: service, report: r, linked: linked),
       ),
     );
     if (mounted) await refresh();
@@ -195,6 +196,8 @@ class _ReportDetailsState extends State<ReportDetails>
           if (s.hasError || !s.hasData) return ErrorState(refresh);
           final r = s.data![0] as Report;
           final a = s.data![1] as List<Data>;
+          final linked = s.data![2] as List<Report>;
+          final activeLinked = linked.where((item) => item.status == 'In Progress').toList();
           final d = r.data;
           final daysUntilDeadline = r.daysUntilDeadline;
           return Column(
@@ -236,6 +239,23 @@ class _ReportDetailsState extends State<ReportDetails>
                         ),
                       ),
                       ReportProgress(r.status),
+                      if (linked.isNotEmpty)
+                        Section(
+                          'Linked maintenance group',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${linked.length} confirmed same-issue reports · ${activeLinked.length} active'),
+                              const Text('Group progress and completion updates apply to all active linked reports. Each student keeps their original report.'),
+                              for (final item in linked)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(item.reference),
+                                  subtitle: Text('${item.title} · ${item.status}'),
+                                ),
+                            ],
+                          ),
+                        ),
                       Card(
                         child: ListTile(
                           leading: const Icon(Icons.compare_arrows),
@@ -382,15 +402,16 @@ class _ReportDetailsState extends State<ReportDetails>
                       label: const Text('Assign maintenance'),
                     ),
                   if (r.status == 'In Progress') ...[
+                    if (linked.isEmpty)
                     OutlinedButton.icon(
                       onPressed: () => edit(r, true),
                       icon: const Icon(Icons.edit),
                       label: const Text('Edit assignment'),
                     ),
                     FilledButton.icon(
-                      onPressed: () => edit(r, false),
+                      onPressed: stale ? null : () => edit(r, false, linked: activeLinked),
                       icon: const Icon(Icons.update),
-                      label: const Text('Update status'),
+                      label: Text(linked.isEmpty ? 'Update status' : 'Update linked group (${activeLinked.length})'),
                     ),
                   ],
                   if (r.status == 'Resolved')
