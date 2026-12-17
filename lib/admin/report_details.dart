@@ -197,7 +197,11 @@ class _ReportDetailsState extends State<ReportDetails>
           final r = s.data![0] as Report;
           final a = s.data![1] as List<Data>;
           final linked = s.data![2] as List<Report>;
-          final activeLinked = linked.where((item) => item.status == 'In Progress').toList();
+          final activeLinked = linked
+              .where((item) => item.status == 'In Progress')
+              .toList();
+          final groupCurrent = linked.isEmpty ||
+              activeLinked.any((item) => item.id == r.id && item.version == r.version);
           final d = r.data;
           final daysUntilDeadline = r.daysUntilDeadline;
           return Column(
@@ -247,6 +251,8 @@ class _ReportDetailsState extends State<ReportDetails>
                             children: [
                               Text('${linked.length} confirmed same-issue reports · ${activeLinked.length} active'),
                               const Text('Group progress and completion updates apply to all active linked reports. Each student keeps their original report.'),
+                              if (!groupCurrent && r.status == 'In Progress')
+                                const Text('Group changed while loading. Refresh before updating.'),
                               for (final item in linked)
                                 ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -409,7 +415,9 @@ class _ReportDetailsState extends State<ReportDetails>
                       label: const Text('Edit assignment'),
                     ),
                     FilledButton.icon(
-                      onPressed: stale ? null : () => edit(r, false, linked: activeLinked),
+                      onPressed: stale || !groupCurrent
+                          ? null
+                          : () => edit(r, false, linked: activeLinked),
                       icon: const Icon(Icons.update),
                       label: Text(linked.isEmpty ? 'Update status' : 'Update linked group (${activeLinked.length})'),
                     ),
