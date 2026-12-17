@@ -75,10 +75,12 @@ Data? recommendDepartment(String category, List<Data> teams) {
 }
 
 class RecurringIssue {
-  const RecurringIssue(this.location, this.category, this.count);
+  const RecurringIssue(this.location, this.category, this.count,
+      {this.reports = const []});
   final String location;
   final String category;
   final int count;
+  final List<Report> reports;
 }
 
 List<RecurringIssue> recurringIssues(Iterable<Report> reports) {
@@ -101,6 +103,7 @@ List<RecurringIssue> recurringIssues(Iterable<Report> reports) {
           group.first.location,
           group.first.category,
           group.length,
+          reports: List<Report>.unmodifiable(group),
         ),
   ];
   results.sort((a, b) {
