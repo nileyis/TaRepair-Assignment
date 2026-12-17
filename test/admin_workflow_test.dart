@@ -18,6 +18,8 @@ class TestAdminService extends AdminService {
   String lastSearch = '';
   int assignments = 0;
   int resolutions = 0;
+  bool linkedGroup = false;
+  int updatedMembers = 0;
 
   @override
   Stream<void> get reportChanges => changes.stream;
@@ -77,6 +79,10 @@ class TestAdminService extends AdminService {
   Future<List<Data>> activity({String? reportId}) async => [];
 
   @override
+  Future<List<Report>> linkedReports(String id) async =>
+      linkedGroup ? [await report('fixture'), await report('fixture-2')] : [];
+
+  @override
   Future<void> assign(
     Report report,
     String team,
@@ -95,13 +101,18 @@ class TestAdminService extends AdminService {
     Report report,
     bool resolve,
     String remarks,
-    XFile? image,
-  ) async {
+    XFile? image, {
+    List<Report> linked = const [],
+  }) async {
     expect(resolve, isTrue);
     expect(
       remarks,
-      'Projector replaced\nAdmin checks: scope reviewed; completion confirmed.',
+      linkedGroup
+          ? 'Projector replaced\nAdmin checks: all linked issues reviewed; completion confirmed for every active member.'
+          : 'Projector replaced\nAdmin checks: scope reviewed; completion confirmed.',
     );
+    expect(linked.length, linkedGroup ? 2 : 0);
+    updatedMembers = linked.length;
     resolutions++;
     status = 'Resolved';
   }
@@ -294,5 +305,47 @@ void main() {
     expect(service.resolutions, 1);
     expect(find.text('Update status'), findsNothing);
     expect(find.text('Resolution summary'), findsOneWidget);
+  });
+
+  testWidgets('Linked report resolution sends all group members in one update', (
+    tester,
+  ) async {
+    final service = TestAdminService()
+      ..status = 'In Progress'
+      ..linkedGroup = true;
+    addTearDown(service.changes.close);
+    await tester.binding.setSurfaceSize(const Size(520, 1700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(home: ReportDetails(service: service, reportId: 'fixture')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Linked maintenance group'), findsOneWidget);
+    expect(find.text('Edit assignment'), findsNothing);
+    await tester.tap(find.text('Update linked group (2)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resolve'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Projector replaced');
+    final scope = find.widgetWithText(
+      CheckboxListTile, 'I reviewed every linked issue',
+    );
+    await tester.ensureVisible(scope);
+    await tester.tap(scope);
+    await tester.pumpAndSettle();
+    final outcome = find.widgetWithText(
+      CheckboxListTile, 'I confirmed completion for every linked report',
+    );
+    await tester.ensureVisible(outcome);
+    await tester.tap(outcome);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Resolve all linked reports'));
+    await tester.tap(find.text('Resolve all linked reports'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(service.resolutions, 1);
+    expect(service.updatedMembers, 2);
+    expect(find.text('Resolved · Read-only history'), findsOneWidget);
   });
 }
