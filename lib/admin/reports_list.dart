@@ -289,7 +289,7 @@ class _ReportsListState extends State<ReportsList>
   }
 
   void selectPending(Iterable<Report> candidates) {
-    if (busy || stale || !selecting) return;
+    if (busy || stale || !selecting || (debounce?.isActive ?? false)) return;
     setState(() {
       for (final report in candidates) {
         if (selectedIds.length >= 20) break;
@@ -302,7 +302,7 @@ class _ReportsListState extends State<ReportsList>
     final chosen = rows
         .where((r) => selectedIds.contains(r.id) && r.status == 'Pending')
         .toList();
-    if (chosen.isEmpty || busy || stale) return;
+    if (chosen.isEmpty || busy || stale || (debounce?.isActive ?? false)) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => BulkAssignment(service: service, reports: chosen),
@@ -489,7 +489,8 @@ class _ReportsListState extends State<ReportsList>
             .expand((issue) => issue.reports)
             .toList()
         : <Report>[];
-    final canSelect = !busy && !stale && selectedIds.length < 20;
+    final selectionReady = !busy && !stale && !(debounce?.isActive ?? false);
+    final canSelect = selectionReady && selectedIds.length < 20;
     final hasUnselected = shown.any((r) => !selectedIds.contains(r.id));
     final hasRelated = related.any((r) => !selectedIds.contains(r.id));
     return Scaffold(
@@ -525,16 +526,17 @@ class _ReportsListState extends State<ReportsList>
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'save',
-                enabled: !preferencesBusy,
+                enabled: !preferencesBusy && !selecting,
                 child: const Text('Save current filters'),
               ),
               PopupMenuItem(
                 value: 'restore',
-                enabled: !preferencesBusy,
+                enabled: !preferencesBusy && !selecting,
                 child: const Text('Restore saved filters'),
               ),
               PopupMenuItem(
                 value: 'bookmarks',
+                enabled: !selecting,
                 child: Text(
                   bookmarkOnly
                       ? 'Show all loaded reports'
@@ -602,6 +604,7 @@ class _ReportsListState extends State<ReportsList>
                 ],
               ),
             ),
+            if (!selecting)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -675,7 +678,7 @@ class _ReportsListState extends State<ReportsList>
                       style: TextStyle(fontSize: 12),
                     ),
                     FilledButton.icon(
-                      onPressed: busy || stale || selectedIds.isEmpty
+                      onPressed: !selectionReady || selectedIds.isEmpty
                           ? null
                           : openBulk,
                       icon: const Icon(Icons.assignment_outlined),
@@ -729,7 +732,7 @@ class _ReportsListState extends State<ReportsList>
                                 subtitle: Text(
                                   '${report.title} · ${report.location} · ${report.category}',
                                 ),
-                                onChanged: busy || stale ||
+                                onChanged: !selectionReady ||
                                         (!selectedIds.contains(report.id) &&
                                             selectedIds.length >= 20)
                                     ? null
