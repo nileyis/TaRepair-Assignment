@@ -12,7 +12,13 @@ import '../widgets/admin_widgets.dart';
 class UpdateStatus extends StatefulWidget {
   final AdminService service;
   final Report report;
-  const UpdateStatus({super.key, required this.service, required this.report});
+  final List<Report> linked;
+  const UpdateStatus({
+    super.key,
+    required this.service,
+    required this.report,
+    this.linked = const [],
+  });
   @override
   State<UpdateStatus> createState() => _UpdateStatusState();
 }
@@ -31,6 +37,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
   XFile? image;
   Uint8List? preview;
   Report get r => widget.report;
+  bool get groupUpdate => widget.linked.isNotEmpty;
   @override
   void dispose() {
     remarks.dispose();
@@ -139,7 +146,9 @@ class _UpdateStatusState extends State<UpdateStatus> {
     if (!resolve) return text;
     return [
       text,
-      'Admin checks: scope reviewed; completion confirmed.',
+      groupUpdate
+          ? 'Admin checks: all linked issues reviewed; completion confirmed for every active member.'
+          : 'Admin checks: scope reviewed; completion confirmed.',
       if (proximityNote != null) proximityNote!,
     ].join('\n');
   }
@@ -218,7 +227,9 @@ class _UpdateStatusState extends State<UpdateStatus> {
       return;
     }
     final msg =
-        r.reference +
+        (groupUpdate
+            ? 'Linked reports: ${widget.linked.map((item) => item.reference).join(', ')}'
+            : r.reference) +
         '\nCurrent: ' +
         r.status +
         '\nNew: ' +
@@ -230,7 +241,9 @@ class _UpdateStatusState extends State<UpdateStatus> {
         (resolve ? '\nResolved reports become read-only.' : '');
     if (!await confirmAction(
       context,
-      resolve ? 'Resolve report?' : 'Record progress?',
+      groupUpdate
+          ? (resolve ? 'Resolve all linked reports?' : 'Record group progress?')
+          : (resolve ? 'Resolve report?' : 'Record progress?'),
       msg,
     ))
       return;
@@ -243,14 +256,19 @@ class _UpdateStatusState extends State<UpdateStatus> {
         resolve,
         submittedRemarks,
         resolve ? image : null,
+        linked: widget.linked,
       );
       if (account != null) {
         try {
-          await AdminLocalStore.instance.removeStatusDraft(account, r.id);
+          for (final item in groupUpdate ? widget.linked : [r]) {
+            await AdminLocalStore.instance.removeStatusDraft(account, item.id);
+          }
         } catch (_) {}
       }
       if (!mounted) return;
-      feedback(context, resolve ? 'Report resolved.' : 'Progress recorded.');
+      feedback(context, groupUpdate
+          ? '${widget.linked.length} linked reports updated.'
+          : (resolve ? 'Report resolved.' : 'Progress recorded.'));
       setState(() => allowExit = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) Navigator.pop(context, true);
@@ -270,7 +288,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
       if (!didPop) leave();
     },
     child: Scaffold(
-      appBar: AppBar(title: const Text('Update report status')),
+      appBar: AppBar(title: Text(groupUpdate ? 'Update linked group' : 'Update report status')),
       body: SafeArea(
         child: Form(
           key: form,
@@ -305,6 +323,19 @@ class _UpdateStatusState extends State<UpdateStatus> {
                         ],
                       ),
                     ),
+                    if (groupUpdate)
+                      Section(
+                        'Active linked reports',
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('One update applies to every listed report. Verify that all describe the same issue before resolving. Optional completion evidence is shared.'),
+                            for (final item in widget.linked)
+                              Text('${item.reference} · ${item.title}'),
+                          ],
+                        ),
+                      ),
+                    if (!groupUpdate)
                     Section(
                       'Local status draft',
                       Column(
@@ -408,9 +439,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
                             ),
                             CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text(
-                                'I reviewed the original issue',
-                              ),
+                              title: Text(groupUpdate ? 'I reviewed every linked issue' : 'I reviewed the original issue'),
                               value: scopeChecked,
                               onChanged: saving
                                   ? null
@@ -421,7 +450,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
                             ),
                             CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text('I confirmed completion'),
+                              title: Text(groupUpdate ? 'I confirmed completion for every linked report' : 'I confirmed completion'),
                               value: outcomeChecked,
                               onChanged: saving
                                   ? null
@@ -430,6 +459,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
                                       dirty = true;
                                     }),
                             ),
+                            if (!groupUpdate) ...[
                             const Divider(),
                             const Text(
                               'Optional GPS comparison. Only approximate '
@@ -458,6 +488,7 @@ class _UpdateStatusState extends State<UpdateStatus> {
                                       }),
                                 child: const Text('Remove GPS comparison'),
                               ),
+                            ],
                             ],
                           ],
                         ),
@@ -526,8 +557,8 @@ class _UpdateStatusState extends State<UpdateStatus> {
                       saving
                           ? 'Saving...'
                           : resolve
-                          ? 'Resolve report'
-                          : 'Record progress',
+                          ? (groupUpdate ? 'Resolve all linked reports' : 'Resolve report')
+                          : (groupUpdate ? 'Record group progress' : 'Record progress'),
                     ),
                   ),
                 ],
