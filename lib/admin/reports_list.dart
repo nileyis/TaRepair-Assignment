@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/report.dart';
 import '../navigation/visible_refresh.dart';
 import '../services/admin_service.dart';
+import '../services/admin_decision_rules.dart';
 import '../services/admin_local_store.dart';
 import 'bulk_assignment.dart';
 import '../widgets/admin_widgets.dart';
@@ -136,6 +137,9 @@ class _ReportsListState extends State<ReportsList>
       if (!mounted || generation != token) return;
       setState(() {
         rows = result[0] as List<Report>;
+        selectedIds.retainAll(
+          rows.where((r) => r.status == 'Pending').map((r) => r.id).toSet(),
+        );
         counts = result[1] as Data;
         teams = result[2] as List<Data>;
         more = rows.length == (lastPage + 1) * AdminService.pageSize;
@@ -284,11 +288,21 @@ class _ReportsListState extends State<ReportsList>
     }
   }
 
+  void selectPending(Iterable<Report> candidates) {
+    if (busy || stale || !selecting) return;
+    setState(() {
+      for (final report in candidates) {
+        if (selectedIds.length >= 20) break;
+        if (report.status == 'Pending') selectedIds.add(report.id);
+      }
+    });
+  }
+
   Future<void> openBulk() async {
     final chosen = rows
         .where((r) => selectedIds.contains(r.id) && r.status == 'Pending')
         .toList();
-    if (chosen.isEmpty) return;
+    if (chosen.isEmpty || busy || stale) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => BulkAssignment(service: service, reports: chosen),
@@ -462,9 +476,22 @@ class _ReportsListState extends State<ReportsList>
         urgent ||
         from != null ||
         sort != 'Newest';
-    final shown = bookmarkOnly
+    final visible = bookmarkOnly
         ? rows.where((r) => bookmarked.contains(r.id)).toList()
         : rows;
+    final shown = selecting
+        ? visible.where((r) => r.status == 'Pending').toList()
+        : visible;
+    final related = selecting
+        ? recurringIssues(shown)
+            .where((issue) =>
+                issue.reports.any((r) => selectedIds.contains(r.id)))
+            .expand((issue) => issue.reports)
+            .toList()
+        : <Report>[];
+    final canSelect = !busy && !stale && selectedIds.length < 20;
+    final hasUnselected = shown.any((r) => !selectedIds.contains(r.id));
+    final hasRelated = related.any((r) => !selectedIds.contains(r.id));
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -480,10 +507,19 @@ class _ReportsListState extends State<ReportsList>
               } else if (value == 'bookmarks') {
                 setState(() => bookmarkOnly = !bookmarkOnly);
               } else {
+                final entering = !selecting;
+                debounce?.cancel();
                 setState(() {
-                  selecting = !selecting;
+                  selecting = entering;
                   selectedIds.clear();
+                  if (entering) {
+                    status = 'Pending';
+                    search.clear();
+                    bookmarkOnly = false;
+                    resetAdvancedFilters();
+                  }
                 });
+                if (entering) unawaited(reload());
               }
             },
             itemBuilder: (_) => [
@@ -608,10 +644,44 @@ class _ReportsListState extends State<ReportsList>
             if (selecting)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: FilledButton.icon(
-                  onPressed: busy || selectedIds.isEmpty ? null : openBulk,
-                  icon: const Icon(Icons.assignment_outlined),
-                  label: Text('Review ${selectedIds.length} selected reports'),
+                child: Column(
+                  children: [
+                    Text('${selectedIds.length}/20 selected · loaded pending reports'),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        OutlinedButton(
+                          onPressed: canSelect && hasUnselected
+                              ? () => selectPending(shown)
+                              : null,
+                          child: const Text('Select all loaded'),
+                        ),
+                        OutlinedButton(
+                          onPressed: canSelect && hasRelated
+                              ? () => selectPending(related)
+                              : null,
+                          child: const Text('Select related'),
+                        ),
+                        TextButton(
+                          onPressed: selectedIds.isEmpty
+                              ? null
+                              : () => setState(selectedIds.clear),
+                          child: const Text('Clear'),
+                        ),
+                      ],
+                    ),
+                    const Text(
+                      'Select a report, then Select related to add reports with the same recorded location and category.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    FilledButton.icon(
+                      onPressed: busy || stale || selectedIds.isEmpty
+                          ? null
+                          : openBulk,
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: Text('Review ${selectedIds.length} selected reports'),
+                    ),
+                  ],
                 ),
               ),
             if (stale) StaleDataNotice(() => reload(preserveRows: true)),
@@ -657,13 +727,14 @@ class _ReportsListState extends State<ReportsList>
                                 value: selectedIds.contains(report.id),
                                 title: Text(report.reference),
                                 subtitle: Text(
-                                  '${report.title} · ${report.status}',
+                                  '${report.title} · ${report.location} · ${report.category}',
                                 ),
-                                onChanged: report.status != 'Pending'
+                                onChanged: busy || stale ||
+                                        (!selectedIds.contains(report.id) &&
+                                            selectedIds.length >= 20)
                                     ? null
                                     : (value) => setState(() {
-                                        if (value == true &&
-                                            selectedIds.length < 20) {
+                                        if (value == true) {
                                           selectedIds.add(report.id);
                                         } else {
                                           selectedIds.remove(report.id);
