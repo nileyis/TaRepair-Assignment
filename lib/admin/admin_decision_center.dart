@@ -371,11 +371,34 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                     for (final issue in recurringIssues(
                       data.rows.map((item) => item.report),
                     ).take(10))
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
                         title: Text(issue.location),
-                        subtitle: Text(issue.category),
-                        trailing: Text('${issue.count} reports'),
+                        subtitle: Text(
+                          '${issue.category} · ${issue.count} reports\n'
+                          '${issue.reports.where((r) => r.status != 'Resolved').length} open · '
+                          '${issue.reports.where((r) => r.overdue && r.status != 'Resolved').length} overdue',
+                        ),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              issue.reports.any((r) => r.status != 'Resolved')
+                                  ? 'Review outstanding issues together and consider a preventive inspection.'
+                                  : 'All reports resolved. Review the history for repeated failures.',
+                            ),
+                          ),
+                          for (final report in issue.reports)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(report.title),
+                              subtitle: Text(
+                                '${report.reference} · ${report.status}',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => openReport(report),
+                            ),
+                        ],
                       ),
                     if (recurringIssues(data.rows.map((item) => item.report))
                         .isEmpty)
