@@ -123,6 +123,63 @@ class _BulkAssignmentState extends State<BulkAssignment> {
     }
   }
 
+  List<_AssignmentRow> linkCandidates(List<_AssignmentRow> all) {
+    final chosen = all.where((r) => r.approved && r.team != null).toList();
+    if (chosen.length < 2) return [];
+    final groups = recurringIssues(chosen.map((item) => item.report));
+    if (groups.length != 1 || groups.single.count != chosen.length ||
+        chosen.any((item) => item.team!['id'] != chosen.first.team!['id'])) {
+      return [];
+    }
+    chosen.sort((a, b) {
+      final order = priorities.indexOf(b.suggestion.priority)
+          .compareTo(priorities.indexOf(a.suggestion.priority));
+      return order != 0 ? order : a.deadline.compareTo(b.deadline);
+    });
+    return chosen;
+  }
+
+  Future<void> submitLinked(List<_AssignmentRow> all) async {
+    if (submitting || finished || !sameAccount) return;
+    final chosen = linkCandidates(all);
+    if (chosen.isEmpty) return;
+    final strongest = chosen.first;
+    final deadline = chosen.map((item) => item.deadline)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    setState(() => submitting = true);
+    try {
+      final confirmed = await confirmAction(
+        context,
+        'Confirm same physical issue?',
+        'Only link reports if you have verified that they describe the SAME actual fault. '
+        'All ${chosen.length} reports will share ${strongest.team!['name']}, '
+        '${strongest.suggestion.priority} priority and ${dateOnly(deadline)} deadline. '
+        'Future group updates can affect all linked reports. Original student records remain separate.\n\n'
+        '${chosen.map((item) => "${item.report.reference}: ${item.report.title}").join("\n")}',
+      );
+      if (!confirmed || !mounted || !sameAccount) return;
+      await widget.service.linkAndAssign(
+        chosen.map((item) => item.report).toList(),
+        strongest.team!['id'] as String,
+        strongest.suggestion.priority,
+        deadline,
+      );
+      if (mounted) setState(() {
+        for (final item in chosen) {
+          item.result = 'Linked and assigned';
+        }
+        finished = true;
+      });
+    } catch (_) {
+      if (mounted) {
+        feedback(context, 'Group assignment not confirmed. Refresh the report list before retrying.');
+        setState(() => finished = true);
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !submitting,
@@ -141,6 +198,7 @@ class _BulkAssignmentState extends State<BulkAssignment> {
             final data = state.data!;
             final eligible = data.where((item) => item.team != null).toList();
             final approved = eligible.where((item) => item.approved).length;
+            final linkable = linkCandidates(data);
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -217,6 +275,22 @@ class _BulkAssignmentState extends State<BulkAssignment> {
                     submitting ? 'Submitting…' : 'Submit approved reports',
                   ),
                 ),
+                if (approved >= 2) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: submitting || finished || !sameAccount ||
+                            linkable.isEmpty
+                        ? null
+                        : () => submitLinked(data),
+                    icon: const Icon(Icons.link),
+                    label: Text('Link & assign ${linkable.length} reports'),
+                  ),
+                  Text(
+                    linkable.isEmpty
+                        ? 'Linking requires the same recorded location, category and recommended department.'
+                        : 'Only use linking for verified duplicates. The group uses the highest recommended priority and earliest deadline.',
+                  ),
+                ],
                 if (finished)
                   const Text(
                     'Review the individual results. Return to the report list '
