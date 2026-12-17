@@ -139,6 +139,8 @@ class _BulkAssignmentState extends State<BulkAssignment> {
               return ErrorState(() => setState(() => rows = prepare()));
             }
             final data = state.data!;
+            final eligible = data.where((item) => item.team != null).toList();
+            final approved = eligible.where((item) => item.approved).length;
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -148,6 +150,36 @@ class _BulkAssignmentState extends State<BulkAssignment> {
                   'For different selections, use the individual assignment screen.',
                 ),
                 const SizedBox(height: 12),
+                Text('$approved of ${eligible.length} eligible reports approved'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: submitting ||
+                              finished ||
+                              eligible.isEmpty ||
+                              approved == eligible.length ||
+                              !sameAccount
+                          ? null
+                          : () => setState(() {
+                              for (final item in eligible) {
+                                item.approved = true;
+                              }
+                            }),
+                      child: const Text('Approve all eligible'),
+                    ),
+                    TextButton(
+                      onPressed: submitting || finished || approved == 0
+                          ? null
+                          : () => setState(() {
+                              for (final item in data) {
+                                item.approved = false;
+                              }
+                            }),
+                      child: const Text('Clear approvals'),
+                    ),
+                  ],
+                ),
                 if (data.isEmpty)
                   const Text('No eligible pending reports remain.'),
                 for (final item in data)
@@ -178,7 +210,7 @@ class _BulkAssignmentState extends State<BulkAssignment> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed:
-                      submitting || finished || !data.any((r) => r.approved)
+                      submitting || finished || approved == 0 || !sameAccount
                       ? null
                       : () => submit(data),
                   child: Text(
