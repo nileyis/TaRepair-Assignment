@@ -18,6 +18,7 @@ import '../services/admin_summary_export.dart';
 import '../theme/app_theme.dart';
 import '../widgets/admin_widgets.dart';
 import 'report_details.dart';
+import 'bulk_assignment.dart';
 
 class AdminDecisionCenter extends StatefulWidget {
   const AdminDecisionCenter({super.key, required this.service});
@@ -137,6 +138,22 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
       ),
     );
     if (mounted) await refreshVisibleData();
+  }
+
+  Future<void> reviewRecurringGroup(RecurringIssue issue) async {
+    if (!sameAccount || loading) return;
+    final pending = issue.reports
+        .where((report) => report.status == 'Pending')
+        .take(20)
+        .toList();
+    if (pending.isEmpty) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            BulkAssignment(service: widget.service, reports: pending),
+      ),
+    );
+    if (mounted && sameAccount) await refreshVisibleData();
   }
 
   Future<void> copySummary(DecisionSnapshot data) async {
@@ -388,6 +405,19 @@ class _AdminDecisionCenterState extends State<AdminDecisionCenter>
                                   : 'All reports resolved. Review the history for repeated failures.',
                             ),
                           ),
+                          if (issue.reports.any((r) => r.status == 'Pending'))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: OutlinedButton.icon(
+                                onPressed: loading || !sameAccount
+                                    ? null
+                                    : () => reviewRecurringGroup(issue),
+                                icon: const Icon(Icons.assignment_outlined),
+                                label: Text(
+                                  'Review pending group (${math.min(20, issue.reports.where((r) => r.status == 'Pending').length)})',
+                                ),
+                              ),
+                            ),
                           for (final report in issue.reports)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
